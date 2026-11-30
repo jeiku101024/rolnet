@@ -6,7 +6,7 @@ import { getDistributionDetails } from "@/app/actions/sinking-fund";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { VoidedTag } from "@/components/sinking-fund/type-tag";
-import { formatPesos } from "@/lib/money/centavos";
+import { formatPesos, formatWholePesos } from "@/lib/money/centavos";
 import { formatListDate } from "@/lib/sinking-fund/format";
 import type { SfDistribution, SfDistributionDetail } from "@/lib/sinking-fund/types";
 
@@ -42,8 +42,8 @@ export function DistributionDetailsDialog({ distribution, onVoid, open, onOpenCh
           <dt className="text-label font-bold text-muted">Sinking fund total for the year</dt>
           <dd className="font-data text-xl font-bold" data-testid="sf-dist-year-total">{detail ? detail.totals.ended_total_centavos === null ? "Not recorded" : formatPesos(detail.totals.ended_total_centavos) : "…"}</dd>
         </div>
-        <div><dt className="text-label font-bold text-muted">Interest fund distributed</dt><dd className="font-data font-semibold">{formatPesos(distribution.total_distributed_centavos)}</dd></div>
-        <div><dt className="text-label font-bold text-muted">Stayed in the fund</dt><dd className="font-data font-semibold">{formatPesos(distribution.remainder_centavos)}</dd></div>
+        <div><dt className="text-label font-bold text-muted">Interest fund distributed</dt><dd className="font-data font-semibold">{formatWholePesos(distribution.total_distributed_centavos)}</dd></div>
+        <div><dt className="text-label font-bold text-muted">Stayed in the fund</dt><dd className="font-data font-semibold">{formatWholePesos(distribution.remainder_centavos)}</dd></div>
         <div><dt className="text-label font-bold text-muted">Participants</dt><dd className="font-semibold">{distribution.participant_count} took part</dd></div>
         <div><dt className="text-label font-bold text-muted">Received a share</dt><dd className="font-semibold">{distribution.share_count}</dd></div>
       </dl>
@@ -62,14 +62,14 @@ export function DistributionDetailsDialog({ distribution, onVoid, open, onOpenCh
               <p className="font-semibold"><span className="font-data text-muted">{index + 1}.</span> {row.participant_name}</p>
               <dl className="grid grid-cols-2 gap-x-3">
                 <div><dt className="text-label text-muted">Ended total savings</dt><dd className="font-data font-semibold">{row.ended_total_centavos === null ? "Not recorded" : formatPesos(row.ended_total_centavos)}</dd></div>
-                <div><dt className="text-label text-muted">Distributed share</dt><dd className="font-data font-semibold">{formatPesos(row.share_centavos)}</dd></div>
+                <div><dt className="text-label text-muted">Distributed share</dt><dd className="font-data font-semibold">{formatWholePesos(row.share_centavos)}</dd></div>
               </dl>
             </li>)}
             <li className="grid gap-1 py-3 text-body-sm font-bold" data-testid="sf-dist-totals">
               <p>Total</p>
               <dl className="grid grid-cols-2 gap-x-3">
                 <div><dt className="text-label font-normal text-muted">Ended total savings</dt><dd className="font-data">{detail.totals.ended_total_centavos === null ? "Not recorded" : formatPesos(detail.totals.ended_total_centavos)}</dd></div>
-                <div><dt className="text-label font-normal text-muted">Distributed share</dt><dd className="font-data">{formatPesos(detail.totals.share_centavos)}</dd></div>
+                <div><dt className="text-label font-normal text-muted">Distributed share</dt><dd className="font-data">{formatWholePesos(detail.totals.share_centavos)}</dd></div>
               </dl>
             </li>
           </ol>

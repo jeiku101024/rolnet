@@ -48,7 +48,7 @@ test.describe("Sinking fund (feature 015)", () => {
     }
     await expect(page.getByText(/5% interest \(₱\d[\d,]*\.\d{2}\) · To pay/).first()).toBeVisible();
     await expect(page.getByText(/closed as withdrawal on /).first()).toBeVisible();
-    await expect(page.getByText(/Share of ₱[\d,]+\.\d{2} distributed on /).first()).toBeVisible();
+    await expect(page.getByText(/Share of ₱[\d,]+(\.\d{2})? distributed on /).first()).toBeVisible();
     await expect(page.getByText("Overdue", { exact: true }).first()).toBeVisible();
   });
 
@@ -234,6 +234,14 @@ test.describe("Distribution and year-end close (feature 016)", () => {
     const shareOf = async (name: string) => Number(((await list.locator("li", { hasText: name }).getByTestId("sf-share").textContent()) ?? "").replace(/[^\d.]/g, ""));
     expect(await shareOf("Ben Cruz")).toBeGreaterThan(await shareOf("Felix Tan"));
     await expect(list.locator("li", { hasText: "Hugo Dela Cruz" })).toContainText("No savings, no share");
+
+    // Feature 023: shares are whole pesos that add up to the total shown, and nothing stays in the fund.
+    const shareTexts = await list.getByTestId("sf-share").allTextContents();
+    for (const text of shareTexts) expect(text).toMatch(/^₱[\d,]+(\.\d{2})?$/);
+    const toNumber = (text: string | null) => Number((text ?? "").replace(/[^\d.]/g, ""));
+    const sum = shareTexts.reduce((total, text) => total + toNumber(text), 0);
+    expect(Math.round(sum * 100)).toBe(Math.round(toNumber(await distribute.getByTestId("sf-total-shares").textContent()) * 100));
+    await expect(distribute.getByText("stays in the fund")).toHaveCount(0);
 
     // No sideways scrolling inside the dialog or the page.
     expect(await distribute.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);

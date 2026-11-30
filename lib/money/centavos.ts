@@ -21,3 +21,12 @@ export function parsePositiveCentavos(value: string | number) {
 export function formatPesos(centavos: number | bigint) {
   return new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" }).format(Number(centavos) / CENTAVOS_PER_PESO);
 }
+
+/**
+ * Whole pesos without decimals (₱34) when the amount is a multiple of 100 centavos; otherwise the usual
+ * `formatPesos` text, so a value with centavos is never hidden (feature 023: distribution shares).
+ */
+export function formatWholePesos(centavos: number | bigint) {
+  if (Number(centavos) % CENTAVOS_PER_PESO !== 0) return formatPesos(centavos);
+  return new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP", maximumFractionDigits: 0 }).format(Number(centavos) / CENTAVOS_PER_PESO);
+}

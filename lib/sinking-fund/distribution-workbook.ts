@@ -1,4 +1,4 @@
-import { formatPesos } from "@/lib/money/centavos";
+import { formatWholePesos } from "@/lib/money/centavos";
 import { formatListDate } from "@/lib/sinking-fund/format";
 import type { SfDistributionDetail } from "@/lib/sinking-fund/types";
 import { workbookBytes, type Cell, type Row, type SheetModel, type StyleName } from "@/lib/reports/xlsx";
@@ -11,6 +11,9 @@ export const distributionSheetName = "Distribution";
 const tabColor = "1F3864";
 const notRecorded = "Not recorded";
 const pesos = (centavos: number) => centavos / 100;
+/** A whole-peso value shows without decimals; a value with centavos keeps them (feature 023). */
+const amountStyle = (centavos: number): StyleName => (centavos % 100 === 0 ? "amountWhole" : "amountCents");
+const grandStyle = (centavos: number): StyleName => (centavos % 100 === 0 ? "grandAmountWhole" : "grandAmountCents");
 const text = (v: string, s: StyleName): Cell => ({ v, s });
 const blank = (s: StyleName): Cell => ({ v: null, s });
 const band = (first: string, style: StyleName): (Cell | undefined)[] => [text(first, style), blank(style), blank(style), blank(style)];
@@ -19,7 +22,7 @@ const band = (first: string, style: StyleName): (Cell | undefined)[] => [text(fi
 export function buildDistributionSheet(detail: SfDistributionDetail): SheetModel {
   const { distribution, rows: people, totals } = detail;
   const title = `Sinking fund distribution ${distribution.year}${distribution.voided_at ? " (VOIDED)" : ""}`;
-  const subtitle = `${formatListDate(distribution.dist_date)}  ·  ${people.length} participant${people.length === 1 ? "" : "s"}  ·  Distributed ${formatPesos(distribution.total_distributed_centavos)}  ·  Stayed in the fund ${formatPesos(distribution.remainder_centavos)}`;
+  const subtitle = `${formatListDate(distribution.dist_date)}  ·  ${people.length} participant${people.length === 1 ? "" : "s"}  ·  Distributed ${formatWholePesos(distribution.total_distributed_centavos)}  ·  Stayed in the fund ${formatWholePesos(distribution.remainder_centavos)}`;
   const firstData = 5;
   const lastData = firstData + people.length - 1;
   const totalRow = lastData + 1;
@@ -44,7 +47,7 @@ export function buildDistributionSheet(detail: SfDistributionDetail): SheetModel
         { v: index + 1, s: "text" },
         text(person.participant_name, "text"),
         person.ended_total_centavos === null ? text(notRecorded, "text") : { v: pesos(person.ended_total_centavos), s: "amountCents" },
-        { v: pesos(person.share_centavos), s: "amountCents" },
+        { v: pesos(person.share_centavos), s: amountStyle(person.share_centavos) },
       ],
     });
   });
@@ -54,7 +57,7 @@ export function buildDistributionSheet(detail: SfDistributionDetail): SheetModel
     cells: [
       text("Total", "grandLabel"), blank("grandLabel"),
       hasTotal ? { v: pesos(totals.ended_total_centavos ?? 0), s: "grandAmountCents", f: `SUM(C${firstData}:C${lastData})` } : text(notRecorded, "grandLabel"),
-      people.length ? { v: pesos(totals.share_centavos), s: "grandAmountCents", f: `SUM(D${firstData}:D${lastData})` } : { v: 0, s: "grandAmountCents" },
+      people.length ? { v: pesos(totals.share_centavos), s: grandStyle(totals.share_centavos), f: `SUM(D${firstData}:D${lastData})` } : { v: 0, s: "grandAmountCents" },
     ],
   });
 

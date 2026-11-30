@@ -21,7 +21,7 @@ import { DistributionDetailsDialog } from "@/components/sinking-fund/dialogs/dis
 import { FundSettingsDialog } from "@/components/sinking-fund/dialogs/fund-settings-dialog";
 import { VoidDialog, type VoidTarget } from "@/components/sinking-fund/dialogs/void-dialog";
 import { ArchiveDialog, EditNameDialog } from "@/components/sinking-fund/dialogs/participant-dialogs";
-import { formatPesos } from "@/lib/money/centavos";
+import { formatPesos, formatWholePesos } from "@/lib/money/centavos";
 import { formatListDate } from "@/lib/sinking-fund/format";
 import { sfTypeLabels } from "@/lib/sinking-fund/types";
 import { participantHref } from "@/lib/sinking-fund/url-state";
@@ -77,7 +77,7 @@ export function PrimaryActions() {
 }
 
 export function voidTargetForDistribution(distribution: SfDistribution): VoidTarget {
-  return { kind: "distribution", id: distribution.id, updatedAt: distribution.updated_at, summary: `Distribution on ${formatListDate(distribution.dist_date)} · ${formatPesos(distribution.total_distributed_centavos)} shared by savings among ${distribution.participant_count} participant${distribution.participant_count === 1 ? "" : "s"}` };
+  return { kind: "distribution", id: distribution.id, updatedAt: distribution.updated_at, summary: `Distribution on ${formatListDate(distribution.dist_date)} · ${formatWholePesos(distribution.total_distributed_centavos)} shared by savings among ${distribution.participant_count} participant${distribution.participant_count === 1 ? "" : "s"}` };
 }
 
 /**
