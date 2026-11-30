@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import type { InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import { Input as ShadcnInput } from "@/components/ui/input";
 import { Textarea as ShadcnTextarea } from "@/components/ui/textarea";
 
@@ -8,7 +8,7 @@ export function FormField({ label, required, hint, children }: { label: string; 
   return <label className="grid min-w-0 gap-2 text-sm font-medium text-ink"><span>{label}{required ? <span aria-hidden="true" className="ml-1 text-danger">*</span> : null}</span>{children}{hint ? <span className="text-xs font-normal text-muted">{hint}</span> : null}</label>;
 }
 
-export function Input(props: InputHTMLAttributes<HTMLInputElement>) { return <ShadcnInput {...props} className={`min-h-11 ${props.className ?? ""}`} />; }
+export function Input(props: InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputElement> }) { return <ShadcnInput {...props} className={`min-h-11 ${props.className ?? ""}`} />; }
 export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) { return <select {...props} className={`${controlClass} ${props.className ?? ""}`} />; }
 export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) { return <ShadcnTextarea {...props} className={`min-h-24 ${props.className ?? ""}`} />; }
 

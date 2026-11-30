@@ -1,5 +1,6 @@
 "use client";
 
+import { useActionState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { submitLogin } from "@/app/(auth)/actions";
@@ -8,13 +9,17 @@ import { loginErrorMessage } from "@/lib/auth/login-errors";
 import { DemoLoginForm } from "@/components/forms/demo-login-form";
 import { FormField, Input, ValidationSummary } from "@/components/ui/form-field";
 import { FormPanel } from "@/components/ui/form-panel";
-import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/auth/submit-button";
 
 export function LoginCard() {
   const pathname = usePathname();
   const params = useSearchParams();
   const active = pathname === "/login";
-  const error = active ? loginErrorMessage(params.get("error") ?? undefined) : undefined;
+  const [state, formAction] = useActionState(submitLogin, null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  // After a failed sign-in the page stays put, so send the user straight to the field they must retype.
+  useEffect(() => { if (state?.code && active) passwordRef.current?.focus(); }, [state, active]);
+  const error = active ? loginErrorMessage(state?.code ?? params.get("error") ?? undefined) : undefined;
   const registered = active && params.get("registered") === "1";
   return (
     <div className="space-y-4">
@@ -22,10 +27,10 @@ export function LoginCard() {
       {registered ? <p role="status" className="rounded-md bg-ok-soft p-3 text-body-sm text-ok">Registration received. An owner must approve your account before you can sign in.</p> : null}
       {demoMode ? <p className="rounded-md bg-brand-soft p-3 text-body-sm text-brand-dark">Demo mode: <strong>{demoMasterEmail}</strong> / <strong>{demoMasterPassword}</strong></p> : null}
       <ValidationSummary message={error} />
-      {demoMode ? <DemoLoginForm /> : <FormPanel action={submitLogin} className="space-y-4">
-        <FormField label="Email" required><Input required name="email" type="email" autoComplete="email" /></FormField>
-        <FormField label="Password" required><Input required name="password" type="password" autoComplete="current-password" /></FormField>
-        <Button className="w-full" type="submit">Sign in</Button>
+      {demoMode ? <DemoLoginForm /> : <FormPanel action={formAction} className="space-y-4">
+        <FormField label="Email" required><Input required name="email" type="email" autoComplete="email" defaultValue={state?.email ?? ""} /></FormField>
+        <FormField label="Password" required><Input ref={passwordRef} required name="password" type="password" autoComplete="current-password" /></FormField>
+        <SubmitButton idleLabel="Sign in" pendingLabel="Signing in…" />
       </FormPanel>}
       <p className="text-body-sm text-muted">New staff member? <Link className="font-semibold text-brand-dark underline" href="/register">Register for approval</Link></p>
     </div>
