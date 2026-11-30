@@ -326,10 +326,15 @@ All schema, RLS, Storage policies, triggers, and query functions belong in supab
 Feature 016 replaces 015's equal split: the owner's **Distribute** shares the fund in proportion to savings and
 closes the year.
 
-- Each ticked participant's share is `floor(fund x their savings / the ticked participants' savings)` in whole
-  centavos (`proportionalShares` in `lib/sinking-fund/rules.ts`, `sf_distribute_interest` in SQL). The leftover
-  (less than one centavo per participant) stays in the fund. The pop-up previews the shares and sends the total it
-  showed; the database refuses the distribution if the figures changed.
+- Each ticked participant's share is proportional to savings and, since feature 023, a **whole peso**, with the shares
+  adding up exactly to the fund (`proportionalShares` in `lib/sinking-fund/rules.ts`, `sf_distribute_interest` in SQL,
+  migration `20261130000100_sf_whole_peso_shares.sql`). With P = whole pesos in the fund and S = the ticked savings, each
+  gets `floor(P x savings / S)` pesos; the pesos still unassigned go one each to the participants who lost the most to
+  rounding down (ties: larger savings, then name by plain character code / SQL `collate "C"`, then id). If the fund
+  holds centavos, the leftover under one peso goes to the largest saver, so nothing stays in the fund. Distributions
+  made before feature 023 keep their centavo shares and remainder. Shares show without decimals via `formatWholePesos`
+  (`lib/money/centavos.ts`). The pop-up previews the shares and sends the total it showed; the database refuses the
+  distribution if the figures changed.
 - The distribution **closes the year**: it saves each participant's savings before, share, and ended total in
   `sf_distribution_participants`, and writes a `cycle_close` ledger row ("Year-end close") that takes their savings
   back to ₱0.00. Nothing is deleted. Loans, balance, and payments are ₱0.00 because a close is refused while a ticked

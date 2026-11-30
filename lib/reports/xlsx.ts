@@ -8,6 +8,8 @@ import { buildZip, zipEntry, type ZipEntry } from "@/lib/reports/zip";
 /** The amount format: thousands separators, negatives in red with a minus sign, zero shown as "-". */
 export const AMOUNT_FORMAT = '#,##0;[Red]-#,##0;"-"';
 /** Two decimals, zero shown as 0.00 (feature 016: the Sinking fund workbook shows centavos). */
+/** Whole pesos, zero shown as 0 (distribution shares, feature 023). */
+export const WHOLE_FORMAT = "#,##0;[Red]-#,##0;0";
 export const CENTS_FORMAT = "#,##0.00;[Red]-#,##0.00;0.00";
 /** Two decimals followed by the word Overdue; the cell stays a number (feature 019, standings). */
 export const OVERDUE_FORMAT = '#,##0.00" Overdue";[Red]-#,##0.00" Overdue";0.00" Overdue"';
@@ -75,6 +77,8 @@ export const styleDefs = {
   grandAmount: { ...grand, h: "right", numFmt: AMOUNT_FORMAT },
   grandLineLabelItalic: { ...body, bold: true, italic: true, h: "left", indent: 2 },
   grandLineAmountItalic: { ...body, bold: true, italic: true, h: "right", numFmt: AMOUNT_FORMAT },
+  amountWhole: { ...body, bottom: thin, h: "right", numFmt: WHOLE_FORMAT },
+  grandAmountWhole: { ...grand, h: "right", numFmt: WHOLE_FORMAT },
   amountCents: { ...body, bottom: thin, h: "right", numFmt: CENTS_FORMAT },
   subAmountCents: { ...sub, h: "right", numFmt: CENTS_FORMAT },
   grandAmountCents: { ...grand, h: "right", numFmt: CENTS_FORMAT },

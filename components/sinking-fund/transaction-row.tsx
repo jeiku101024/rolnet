@@ -4,7 +4,7 @@ import { MoreHorizontal } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { DriverTag, LoanStatusTag, TypeTag, VoidedTag } from "@/components/sinking-fund/type-tag";
 import { useSfActions } from "@/components/sinking-fund/sinking-fund-shell";
-import { formatPesos } from "@/lib/money/centavos";
+import { formatPesos, formatWholePesos } from "@/lib/money/centavos";
 import { formatDayMonth, formatListDate } from "@/lib/sinking-fund/format";
 import type { SfLedgerRow } from "@/lib/sinking-fund/types";
 
@@ -12,7 +12,7 @@ const amountClass = "font-data font-semibold";
 
 /** The Amount column: + for money in, - for money out, and the closed balance with the word "closed" for a loan Withdrawal. */
 function Amount({ row }: { row: SfLedgerRow }) {
-  const money = formatPesos(row.amount_centavos);
+  const money = row.type === "interest_share" ? formatWholePesos(row.amount_centavos) : formatPesos(row.amount_centavos);
   if (row.type === "loan_withdrawal") return <span className={amountClass}>{money} <span className="font-sans font-normal text-muted">closed</span></span>;
   const sign = row.type === "loan" || row.type === "savings_withdrawal" || row.type === "cycle_close" ? "-" : "+";
   return <span className={amountClass}>{sign}{money}</span>;
@@ -49,7 +49,7 @@ function Details({ row }: { row: SfLedgerRow }) {
     case "loan_withdrawal":
       return <span>Loan on {row.loan_date ? formatListDate(row.loan_date) : "—"} closed. {formatPesos(row.amount_centavos)} unpaid ({formatPesos(row.interest_waived_centavos ?? 0)} interest waived). Savings unchanged.</span>;
     case "interest_share":
-      return <span>Share of {formatPesos(row.distribution_total_centavos ?? 0)} distributed on {row.distribution_date ? formatListDate(row.distribution_date) : "—"} ({row.distribution_participant_count ?? 0} participants) · added to savings</span>;
+      return <span>Share of {formatWholePesos(row.distribution_total_centavos ?? 0)} distributed on {row.distribution_date ? formatListDate(row.distribution_date) : "—"} ({row.distribution_participant_count ?? 0} participants) · added to savings</span>;
     case "cycle_close":
       return <span>Year closed on {row.distribution_date ? formatListDate(row.distribution_date) : "—"} · savings, loans, balance, and payments start again from ₱0.00 · voided with its distribution</span>;
   }

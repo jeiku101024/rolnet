@@ -91,15 +91,15 @@ select is((select array_agg(public.sf_savings_at(id) order by k) from sf_t where
 select is((select count(*)::int from public.sf_transactions where distribution_id = (select id from sf_t where k = 'dist_a') and voided_at is not null), 6, 'A: the shares and the closes are voided together');
 select is((select interest_available_centavos from public.sf_fund_summary()), 30000::bigint, 'A: the fund is back to ₱300.00');
 
--- B: floor to the centavo, leftover stays in the fund --------------------------------------------------------------------
+-- B: savings of ₱1,000.01 / ₱2,000 / ₱3,000 (feature 023: whole pesos that add up to the whole fund) --------------------------------------------------------------------
 insert into sf_t select 'p1_cent', public.sf_record_deposit((select id from sf_t where k = 'p1'), public.sf_today(), 1, null, null);
 insert into sf_t select 'dist_b', public.sf_distribute_interest(public.sf_today(),
-  array[(select id from sf_t where k = 'p1'), (select id from sf_t where k = 'p2'), (select id from sf_t where k = 'p3')], null, null, 29998);
+  array[(select id from sf_t where k = 'p1'), (select id from sf_t where k = 'p2'), (select id from sf_t where k = 'p3')], null, null, 30000);
 select is((select array_agg(share_centavos order by participant_name) from public.sf_distribution_participants where distribution_id = (select id from sf_t where k = 'dist_b')),
-  array[5000, 9999, 14999]::bigint[], 'B: each share is rounded down to the centavo');
-select is((select array[total_distributed_centavos, remainder_centavos] from public.sf_distributions where id = (select id from sf_t where k = 'dist_b')), array[29998, 2]::bigint[], 'B: ₱0.02 stays in the fund');
-select is((select total_distributed_centavos + remainder_centavos from public.sf_distributions where id = (select id from sf_t where k = 'dist_b')), 30000::bigint, 'B: shares plus the leftover equal the fund');
-select is((select interest_available_centavos from public.sf_fund_summary()), 2::bigint, 'B: only the leftover stays');
+  array[5000, 10000, 15000]::bigint[], 'B: each share is a whole peso');
+select is((select array[total_distributed_centavos, remainder_centavos] from public.sf_distributions where id = (select id from sf_t where k = 'dist_b')), array[30000, 0]::bigint[], 'B: the whole fund is distributed and nothing stays in it');
+select is((select total_distributed_centavos + remainder_centavos from public.sf_distributions where id = (select id from sf_t where k = 'dist_b')), 30000::bigint, 'B: the shares add up to the fund');
+select is((select interest_available_centavos from public.sf_fund_summary()), 0::bigint, 'B: the fund is empty');
 select lives_ok($$select public.sf_void_distribution((select id from sf_t where k = 'dist_b'), 'testing', (select updated_at from public.sf_distributions where id = (select id from sf_t where k = 'dist_b')))$$, 'B: voided');
 
 -- C: a participant with a paid loan takes part; guards keep the saved ended total true ----------------------------------

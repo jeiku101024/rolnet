@@ -48,26 +48,51 @@ export function splitPayment(amountCentavos: number, interestPartCentavos: numbe
   return { interest: interestPartCentavos, principal: amountCentavos - interestPartCentavos };
 }
 
-export type ShareInput = { id: string; savingsCentavos: number };
+export type ShareInput = { id: string; name: string; savingsCentavos: number };
 
 /**
- * Proportional share of the Interest fund (feature 016): each participant gets
- * floor(fund x their savings / the ticked participants' savings), in whole centavos. The leftover (less than one
- * centavo per participant) stays in the fund. Mirrors `sf_distribute_interest`; the product uses BigInt so large
- * funds cannot lose precision.
+ * Whole-peso shares of the Interest fund (feature 023, replacing 016's centavo floor). With P = whole pesos in the
+ * fund and S = the ticked participants' savings: each participant gets floor(P x savings / S) pesos; the pesos still
+ * unassigned go one each to the participants who lost the most to rounding down (ties: larger savings, then name by
+ * plain character code, then id). Any centavos under one peso go to the largest saver (same tie order), so the
+ * shares add up to the whole fund and `remainder` is 0 whenever someone has savings. Mirrors `sf_distribute_interest`
+ * (name order = SQL `collate "C"`); BigInt keeps large funds exact.
  */
 export function proportionalShares(availableCentavos: number, participants: readonly ShareInput[]) {
-  const overall = participants.reduce((sum, participant) => sum + Math.max(participant.savingsCentavos, 0), 0);
-  const shares = new Map<string, number>();
+  const fund = Math.max(availableCentavos, 0);
+  const savingsOf = (participant: ShareInput) => Math.max(participant.savingsCentavos, 0);
+  const overall = participants.reduce((sum, participant) => sum + savingsOf(participant), 0);
+  const shares = new Map<string, number>(participants.map((participant) => [participant.id, 0]));
+  if (fund === 0 || overall === 0) return { shares, total: 0, overall, remainder: fund };
+
+  const pesos = BigInt(Math.floor(fund / 100));
+  const overallBig = BigInt(overall);
+  const rows = participants.filter((participant) => savingsOf(participant) > 0).map((participant) => {
+    const quota = pesos * BigInt(savingsOf(participant));
+    return { participant, base: quota / overallBig, fraction: quota % overallBig };
+  });
+  const byName = (a: ShareInput, b: ShareInput) => (a.name < b.name ? -1 : a.name > b.name ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  const bySavings = (a: ShareInput, b: ShareInput) => savingsOf(b) - savingsOf(a) || byName(a, b);
+
+  let extra = Number(pesos - rows.reduce((sum, row) => sum + row.base, BigInt(0)));
+  const owed = new Map(rows.map((row) => [row.participant.id, Number(row.base) * 100]));
+  const ranked = [...rows].sort((a, b) => (a.fraction === b.fraction ? bySavings(a.participant, b.participant) : a.fraction > b.fraction ? -1 : 1));
+  for (const row of ranked) {
+    if (extra <= 0) break;
+    owed.set(row.participant.id, (owed.get(row.participant.id) ?? 0) + 100);
+    extra -= 1;
+  }
+  const leftover = fund - Number(pesos) * 100;
+  if (leftover > 0) {
+    const largest = [...rows].map((row) => row.participant).sort(bySavings)[0];
+    owed.set(largest.id, (owed.get(largest.id) ?? 0) + leftover);
+  }
   let total = 0;
-  for (const participant of participants) {
-    const share = availableCentavos > 0 && overall > 0
-      ? Number((BigInt(availableCentavos) * BigInt(Math.max(participant.savingsCentavos, 0))) / BigInt(overall))
-      : 0;
-    shares.set(participant.id, share);
+  for (const [id, share] of owed) {
+    shares.set(id, share);
     total += share;
   }
-  return { shares, total, overall, remainder: Math.max(availableCentavos, 0) - total };
+  return { shares, total, overall, remainder: fund - total };
 }
 
 /** True when a non-voided row counts (voided rows are ignored by every derived value). */

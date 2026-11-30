@@ -101,8 +101,8 @@ const closeDay = -26;
 const closeDate = addDays(today, closeDay);
 const ticked = [dino, felix, hugo];
 const available = fundAt(rows, [], closeDate);
-const split = proportionalShares(available, ticked.map((participant) => ({ id: participant, savingsCentavos: savingsAt(rows.filter((row) => row.participant_id === participant), closeDate) })));
 const nameOf = (participant: string) => demoSfParticipants.find((item) => item.id === participant)?.name ?? "";
+const split = proportionalShares(available, ticked.map((participant) => ({ id: participant, name: nameOf(participant), savingsCentavos: savingsAt(rows.filter((row) => row.participant_id === participant), closeDate) })));
 const closeRows: SfDistributionRow[] = ticked.map((participant) => {
   const before = savingsAt(rows.filter((row) => row.participant_id === participant), closeDate);
   const share = split.shares.get(participant) ?? 0;

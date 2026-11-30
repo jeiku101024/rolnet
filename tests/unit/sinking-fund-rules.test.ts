@@ -49,20 +49,20 @@ describe("allowed interest range and default prefill", () => {
   it("splits a payment", () => expect(splitPayment(peso(500), peso(100))).toEqual({ interest: peso(100), principal: peso(400) }));
 });
 
-describe("distribution shares (proportional to savings)", () => {
-  const person = (id: string, pesos: number) => ({ id, savingsCentavos: peso(pesos) });
+describe("distribution shares (whole pesos, exact total)", () => {
+  const person = (id: string, pesos: number, name = id) => ({ id, name, savingsCentavos: peso(pesos) });
+  const shareList = (result: ReturnType<typeof proportionalShares>) => [...result.shares.values()];
 
   it("shares ₱300 as ₱50, ₱100, and ₱150 for savings of ₱1,000, ₱2,000, and ₱3,000", () => {
     const result = proportionalShares(peso(300), [person("a", 1000), person("b", 2000), person("c", 3000)]);
-    expect([...result.shares.values()]).toEqual([peso(50), peso(100), peso(150)]);
+    expect(shareList(result)).toEqual([peso(50), peso(100), peso(150)]);
     expect(result).toMatchObject({ total: peso(300), remainder: 0, overall: peso(6000) });
   });
 
-  it("rounds each share down and keeps the leftover centavos in the fund", () => {
+  it("shares ₱100 among three equal savers as ₱34, ₱33, ₱33 with nothing left in the fund", () => {
     const result = proportionalShares(peso(100), [person("a", 10), person("b", 10), person("c", 10)]);
-    expect([...result.shares.values()]).toEqual([3333, 3333, 3333]);
-    expect(result.remainder).toBe(1);
-    expect(result.total + result.remainder).toBe(peso(100));
+    expect(shareList(result)).toEqual([peso(34), peso(33), peso(33)]);
+    expect(result).toMatchObject({ total: peso(100), remainder: 0 });
   });
 
   it("gives equal shares only to equal savings", () => {
@@ -71,10 +71,19 @@ describe("distribution shares (proportional to savings)", () => {
     expect(result.shares.get("b")).toBe(peso(75));
   });
 
-  it("gives a participant with no savings no share", () => {
+  it("gives a participant with no savings no share and no rounding peso", () => {
     const result = proportionalShares(peso(100), [person("a", 0), person("b", 500)]);
     expect(result.shares.get("a")).toBe(0);
     expect(result.shares.get("b")).toBe(peso(100));
+  });
+
+  it("adds leftover centavos to the largest saver so the shares equal the whole fund", () => {
+    const equal = proportionalShares(peso(100) + 50, [person("a", 10), person("b", 10)]);
+    expect(shareList(equal)).toEqual([peso(50) + 50, peso(50)]);
+    expect(equal).toMatchObject({ total: peso(100) + 50, remainder: 0 });
+    const small = proportionalShares(50, [person("a", 10), person("b", 20)]);
+    expect(shareList(small)).toEqual([0, 50]);
+    expect(small).toMatchObject({ total: 50, remainder: 0 });
   });
 
   it("gives nothing when nobody has savings or the fund is empty", () => {
@@ -83,11 +92,71 @@ describe("distribution shares (proportional to savings)", () => {
     expect(proportionalShares(peso(100), [])).toMatchObject({ total: 0, remainder: peso(100) });
   });
 
+  it("serves the largest rounding loss first, then larger savings, then name", () => {
+    // ₱10 over savings 1, 1, 2 (pesos): exact 2.5, 2.5, 5 -> bases 2, 2, 5, one peso left; equal losses and savings, so the name decides.
+    const byName = proportionalShares(peso(10), [person("a", 1), person("b", 1), person("c", 2)]);
+    expect(shareList(byName)).toEqual([peso(3), peso(2), peso(5)]);
+    // ₱2 over savings 1 and 3: exact 0.5 and 1.5 -> bases 0 and 1, one peso left; equal losses, so the larger saver wins.
+    const larger = proportionalShares(peso(2), [person("a", 1), person("b", 3)]);
+    expect(shareList(larger)).toEqual([0, peso(2)]);
+    // Savings 1, 2, 4 and ₱10: exact 1.43, 2.86, 5.71 -> bases 1, 2, 5, two pesos left to the two largest fractions (b, c).
+    const fractions = proportionalShares(peso(10), [person("a", 1), person("b", 2), person("c", 4)]);
+    expect(shareList(fractions)).toEqual([peso(1), peso(3), peso(6)]);
+  });
+
+  it("gives an under-₱1 exact share a peso only when its rounding loss is among the largest", () => {
+    const result = proportionalShares(peso(100), [person("a", 1), person("b", 99_999)]);
+    expect(result.shares.get("a")).toBe(0);
+    expect(result.shares.get("b")).toBe(peso(100));
+  });
+
+  it("orders names by plain character code, like SQL collate C", () => {
+    const four = [person("1", 10, "zoe"), person("2", 10, "Álvaro"), person("3", 10, "Zoe"), person("4", 10, "Alvaro")];
+    const result = proportionalShares(peso(3), four);
+    expect(result.shares.get("4")).toBe(peso(1)); // Alvaro
+    expect(result.shares.get("3")).toBe(peso(1)); // Zoe
+    expect(result.shares.get("1")).toBe(peso(1)); // zoe
+    expect(result.shares.get("2")).toBe(0); // Álvaro sorts last
+  });
+
+  it("gives the same shares whatever the input order", () => {
+    const people = [person("a", 10), person("b", 10), person("c", 10), person("d", 7)];
+    const forward = proportionalShares(peso(100) + 33, people);
+    const backward = proportionalShares(peso(100) + 33, [...people].reverse());
+    for (const { id } of people) expect(backward.shares.get(id)).toBe(forward.shares.get(id));
+  });
+
+  it("keeps the total exact and every share close to its exact value over many generated cases", () => {
+    let seed = 12345;
+    const next = (max: number) => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed % max;
+    };
+    for (let round = 0; round < 300; round += 1) {
+      const count = 1 + next(8);
+      const people = Array.from({ length: count }, (_, index) => ({ id: `p${index}`, name: `n${next(5)}`, savingsCentavos: next(5_000_000) }));
+      const fund = 1 + next(500_099);
+      const result = proportionalShares(fund, people);
+      const overall = people.reduce((sum, item) => sum + item.savingsCentavos, 0);
+      if (overall === 0) {
+        expect(result.total).toBe(0);
+        continue;
+      }
+      expect(result.total).toBe(fund);
+      expect(result.remainder).toBe(0);
+      expect([...result.shares.values()].filter((share) => share % 100 !== 0).length).toBeLessThanOrEqual(1);
+      for (const item of people) {
+        const exact = (fund * item.savingsCentavos) / overall;
+        expect(Math.abs((result.shares.get(item.id) ?? 0) - exact)).toBeLessThan(200);
+      }
+    }
+  });
+
   it("keeps full precision for large funds", () => {
     const fund = 9_000_000_000_000; // ₱90 billion in centavos, beyond float-safe multiplication
-    const result = proportionalShares(fund, [{ id: "a", savingsCentavos: 3_000_000_000_001 }, { id: "b", savingsCentavos: 6_000_000_000_001 }]);
-    expect(result.total + result.remainder).toBe(fund);
-    expect(result.remainder).toBeLessThan(2);
+    const result = proportionalShares(fund, [{ id: "a", name: "a", savingsCentavos: 3_000_000_000_001 }, { id: "b", name: "b", savingsCentavos: 6_000_000_000_001 }]);
+    expect(result.total).toBe(fund);
+    expect(result.remainder).toBe(0);
   });
 });
 

@@ -59,6 +59,21 @@ describe("distribution sheet", () => {
     expect(legacy.rows[5].cells[2]?.v).toBe("Not recorded");
   });
 
+  it("writes whole-peso shares without decimals and keeps centavos for a centavo share", () => {
+    const whole = buildDistributionSheet(detail([person("A", 103400, 3400), person("B", 103300, 3300), person("C", 103300, 3300)], { total_distributed_centavos: 10000 }));
+    expect(whole.rows[4].cells[3]).toMatchObject({ v: 34, s: "amountWhole" });
+    expect(whole.rows[7].cells[3]).toMatchObject({ v: 100, s: "grandAmountWhole" });
+    expect(whole.rows[1].cells[0]?.v).toContain("Distributed ₱100 ");
+    const cents = buildDistributionSheet(detail([person("A", 105050, 5050), person("B", 105000, 5000)], { total_distributed_centavos: 10050 }));
+    expect(cents.rows[4].cells[3]).toMatchObject({ v: 50.5, s: "amountCents" });
+    expect(cents.rows[6].cells[3]).toMatchObject({ v: 100.5, s: "grandAmountCents" });
+  });
+
+  it("keeps centavo shares of an older distribution as they were", () => {
+    const old = buildDistributionSheet(detail([person("A", 100000, 3333), person("B", 100000, 3333)], { total_distributed_centavos: 6666, remainder_centavos: 1 }));
+    expect(old.rows[4].cells[3]).toMatchObject({ v: 33.33, s: "amountCents" });
+  });
+
   it("prints on one A4 page with narrow margins", () => {
     const xml = sheetXml(sheet, new StyleRegistry());
     expect(xml).toContain('paperSize="9"');
