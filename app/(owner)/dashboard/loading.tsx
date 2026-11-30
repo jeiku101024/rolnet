@@ -1,1 +1,1 @@
-export { PageLoading as default } from "@/components/ui/page-loading";
+export { DashboardSkeleton as default } from "@/components/skeletons/dashboard-skeleton";

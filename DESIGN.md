@@ -88,6 +88,14 @@ The yellow brand accent never carries white text. Status colors are deliberately
 - The sign-in/register cards slide in a two-panel track; the background is three drifting shapes that pause when the tab is hidden.
 - `prefers-reduced-motion: reduce` removes movement and looping; only short fades remain.
 
+## Loading states (feature 025)
+
+- Every screen route's `loading.tsx` renders a page-shaped skeleton from `components/skeletons/`, built from the primitives in `components/ui/skeleton.tsx`; the plain text "Loading…" is not used for page loads.
+- The static eyebrow and title are real text; descriptions, counts and record-dependent titles are pulse bars.
+- Placeholders are `aria-hidden`, hold no links, buttons or inputs, and pulse only when motion is allowed (`motion-reduce:animate-none`). `SkeletonPage` adds the single hidden "Loading" status.
+- Sign-in and register render nothing in `loading.tsx` because the auth layout already shows the card.
+- Filter, search and paging changes inside an open page do not show skeletons.
+
 ## Dark theme (feature 018)
 
 - The `dark` class on `<html>` is set before first paint by `lib/theme/theme-script.ts` from the saved choice (`localStorage` key `rolnet-theme`) or the device setting.

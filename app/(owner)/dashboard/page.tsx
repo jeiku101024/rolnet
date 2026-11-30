@@ -11,6 +11,7 @@ import { DailyTrendChart } from "@/components/dashboard/daily-trend-chart";
 import { RecentDataGlimpse, glimpseKinds } from "@/components/dashboard/recent-data-glimpse";
 import { PageHeader } from "@/components/ui/page-header";
 import { PhoneFold } from "@/components/dashboard/phone-fold";
+import { DashboardSkeleton } from "@/components/skeletons/dashboard-skeleton";
 
 const bands = ["Needs attention", "Fleet status", "This month", "Recent activity"] as const;
 
@@ -22,10 +23,6 @@ function Band({ title, description, children }: { title: string; description: st
 
 function monthLabelOf(month: string) {
   return new Intl.DateTimeFormat("en-PH", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`));
-}
-
-function DashboardFallback() {
-  return <section className="workspace"><PageHeader eyebrow="Fleet overview" title="Dashboard" description="Loading the latest fleet records…" /><div className="mt-8 grid gap-8" aria-hidden="true">{bands.map((band) => <div key={band} className="grid gap-4"><div className="h-6 w-40 animate-pulse rounded-sm bg-brand-soft" /><div className="h-32 animate-pulse rounded-md bg-surface" /></div>)}</div></section>;
 }
 
 async function DashboardContent() {
@@ -53,4 +50,4 @@ async function DashboardContent() {
   </section>;
 }
 
-export default function DashboardPage() { return <Suspense fallback={<DashboardFallback />}><DashboardContent /></Suspense>; }
+export default function DashboardPage() { return <Suspense fallback={<DashboardSkeleton />}><DashboardContent /></Suspense>; }

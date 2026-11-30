@@ -1,1 +1,1 @@
-export { PageLoading as default } from "@/components/ui/page-loading";
+export { SinkingFundSkeleton as default } from "@/components/skeletons/sinking-fund-skeletons";
