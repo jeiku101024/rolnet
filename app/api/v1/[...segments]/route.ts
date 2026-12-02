@@ -5,6 +5,8 @@ import { createRow, getRow, listRows, restoreRow, softDeleteRow, updateRow } fro
 import { apiContext } from "@/lib/domain/context";
 import { ApiError } from "@/lib/api/errors";
 import { resources } from "@/lib/domain/resource-config";
+import { receiptUploadSchema } from "@/lib/validation/expenses";
+import { verifyStoredObject } from "@/lib/uploads/verify-object";
 
 type Context = { params: Promise<{ segments: string[] }> };
 
@@ -40,6 +42,7 @@ export async function POST(request: Request, context: Context) {
       return withEtag(result.data, result.updatedAt);
     }
     if (resource === "remittance-payments" && id && action === "correct") {
+      readUuid(id, "paymentId");
       const { supabase } = await apiContext("manage_master_data");
       const body = await readJsonObject(request);
       if (typeof body.reason !== "string" || !body.reason.trim()) throw new Error("A correction reason is required");
@@ -49,6 +52,7 @@ export async function POST(request: Request, context: Context) {
     }
     if (resource === "remittances" && id && action === "payments") return created(await createRow("remittance-payments", request, { remittance_id: id }));
     if (resource === "remittances" && id && action === "reverse") {
+      readUuid(id, "remittanceId");
       const { supabase } = await apiContext("manage_master_data");
       const body = await readJsonObject(request);
       if (typeof body.reason !== "string" || !body.reason.trim()) return apiFailure(new Error("reason required"));
@@ -57,6 +61,7 @@ export async function POST(request: Request, context: Context) {
       return ok({ id, deletedAt: data });
     }
     if (resource === "profiles" && id && ["approve", "reject", "deactivate", "reactivate"].includes(action)) {
+      readUuid(id, "userId");
       const { supabase } = await apiContext("manage_users");
       const body = action === "reject" ? await readJsonObject(request) : {};
       const call = action === "approve" ? ["approve_staff_registration", { p_user_id: id }] as const
@@ -71,10 +76,13 @@ export async function POST(request: Request, context: Context) {
       const body = await readJsonObject(request);
       const documentId = randomUUID();
       const filename = String(body.filename ?? "document");
-      const extension = filename.includes(".") ? filename.split(".").pop() : "bin";
+      // Feature 026 (R8, F09): only these types may be stored, whatever the file name says.
+      const extension = (filename.includes(".") ? filename.split(".").pop() : "")?.toLowerCase().replace("jpg", "jpeg") ?? "";
+      if (!["pdf", "jpeg", "png", "webp"].includes(extension)) throw new ApiError(415, "UNSUPPORTED_FILE", "Upload a PDF, JPG, PNG or WebP file.");
       return ok({ documentId, objectPath: `documents/${documentId}/${randomUUID()}.${extension}` });
     }
     if (resource === "documents" && id && action === "signed-url") {
+      readUuid(id, "documentId");
       const { supabase } = await apiContext("manage_documents");
       const row = await supabase.from("documents").select("object_path").eq("id", id).is("deleted_at", null).maybeSingle();
       if (row.error || !row.data) throw row.error ?? new Error("not found");
@@ -83,22 +91,28 @@ export async function POST(request: Request, context: Context) {
       return ok({ url: signed.data.signedUrl, expiresIn: 300 });
     }
     if (resource === "documents" && id && action === "finalize") {
+      readUuid(id, "documentId");
       readIdempotencyKey(request, true);
+      const { supabase } = await apiContext("manage_documents");
+      const claimed = await readJsonObject(request.clone());
+      await verifyStoredObject(supabase, { bucket: "documents", path: String(claimed.objectPath ?? ""), declaredType: String(claimed.mimeType ?? ""), sizeBytes: Number(claimed.sizeBytes) });
       return created(await createRow("documents", request, { id }));
     }
     if (resource === "expenses" && id && action === "receipt") {
+      readUuid(id, "expenseId");
       const operation = (await parts(context))[3];
       const { supabase } = await apiContext("encode_operations");
       if (operation === "prepare") {
         const body = await readJsonObject(request);
         const mimeType = String(body.mimeType ?? "");
-        if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) throw new Error("Unsupported receipt type");
+        if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) throw new ApiError(415, "UNSUPPORTED_FILE", "Receipts must be a JPG, PNG or WebP image.");
         const extension = mimeType.split("/")[1];
         return ok({ objectPath: `receipts/${id}/${randomUUID()}.${extension}` });
       }
       if (operation === "finalize") {
         const key = readIdempotencyKey(request, true);
-        const body = await readJsonObject(request);
+        const body = receiptUploadSchema.parse({ ...(await readJsonObject(request)), expenseId: id });
+        await verifyStoredObject(supabase, { bucket: "receipts", path: body.objectPath, declaredType: body.mimeType, sizeBytes: body.sizeBytes });
         const { data, error } = await supabase.from("expenses").update({ receipt_object_path: body.objectPath, receipt_mime_type: body.mimeType, receipt_size_bytes: body.sizeBytes, receipt_sha256: body.sha256, receipt_finalize_key: key }).eq("id", id).is("deleted_at", null).select().single();
         if (error) throw error;
         return ok(data);

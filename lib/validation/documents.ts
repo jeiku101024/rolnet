@@ -1,6 +1,7 @@
 import { z } from "zod";
+import { isoDateSchema } from "@/lib/validation/common";
 
-const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
+const date = isoDateSchema;
 export const documentTypes = ["or_cr", "driver_license", "mtop_franchise", "insurance"] as const;
 export const documentTypeLabels: Record<string, string> = { or_cr: "OR/CR", driver_license: "Driver's license", mtop_franchise: "MTOP franchise", insurance: "Insurance" };
 

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isoDateSchema } from "@/lib/validation/common";
 
 export const unitSchema = z.object({
   name: z.string().trim().min(1).max(40),
@@ -23,7 +24,8 @@ export const unitIdSchema = z.object({ id: z.uuid() });
 
 export const mileageSchema = z.object({
   unitId: z.string().uuid(),
-  readingDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  readingDate: isoDateSchema,
   mileage: z.number().int().nonnegative(),
   notes: z.string().max(500).optional(),
+  expectedUpdatedAt: z.iso.datetime({ offset: true }).optional(),
 });

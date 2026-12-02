@@ -1,7 +1,26 @@
 import { addDays, fleetToday } from "@/lib/dates/fleet-date";
 import type { ExpenseCategory } from "@/lib/expenses/categories";
 
-export const demoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+/**
+ * Feature 026 (R2, FR-010): demo mode turns every visitor into the owner, so it must never run against
+ * a real project in production. It is ignored when this is a production build that points at a
+ * Supabase URL that is not local. (`pnpm build:vinext` also refuses to build with the flag on.)
+ */
+export function resolveDemoMode(env: { flag?: string; nodeEnv?: string; supabaseUrl?: string }) {
+  if (env.flag !== "true") return false;
+  const url = env.supabaseUrl?.trim();
+  if (env.nodeEnv === "production" && url && !/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(url)) {
+    console.warn("NEXT_PUBLIC_DEMO_MODE is ignored: this is a production build with a real Supabase URL.");
+    return false;
+  }
+  return true;
+}
+
+export const demoMode = resolveDemoMode({
+  flag: process.env.NEXT_PUBLIC_DEMO_MODE,
+  nodeEnv: process.env.NODE_ENV,
+  supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+});
 export const demoMasterEmail = process.env.DEMO_MASTER_EMAIL || "owner@demo.local";
 export const demoMasterPassword = process.env.DEMO_MASTER_PASSWORD || "demo1234";
 

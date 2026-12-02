@@ -1,6 +1,6 @@
 const CENTAVOS_PER_PESO = 100;
 // Largest peso amount accepted from a form (₱9,999,999.99): well inside Number.MAX_SAFE_INTEGER.
-const MAX_CENTAVOS = 999_999_999;
+export const MAX_CENTAVOS = 999_999_999;
 
 export function parseCentavos(value: string | number) {
   const normalized = String(value).replace(/[₱,\s]/g, "").trim();

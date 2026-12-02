@@ -7,7 +7,7 @@
     "dev": "next dev",
     "dev:vinext": "vinext dev",
     "build": "next build",
-    "build:vinext": "vinext build",
+    "build:vinext": "node scripts/assert-no-demo-build.mjs && vinext build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",

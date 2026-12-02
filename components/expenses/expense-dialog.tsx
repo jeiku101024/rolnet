@@ -15,6 +15,7 @@ import { isMainCategory, type ExpenseCategory } from "@/lib/expenses/categories"
 import { attachReceipt, prepareChosenReceipt } from "@/components/expenses/receipt";
 import { emptyExpenseValues, expenseValuesFrom, ExpenseFormFields, readExpenseForm, type ExpenseFormErrors, type ExpenseFormValues, type ExpenseUnitOption } from "@/components/expenses/expense-form-fields";
 import { SavingLabel } from "@/components/forms/form-status";
+import { newUuid } from "@/lib/uuid";
 
 export type EditableExpense = {
   id: string;
@@ -45,7 +46,7 @@ function ExpenseDialogForm({ mode, units, onDone }: { mode: Mode; units: Expense
   const [pending, setPending] = useState(false);
   const [confirmOthers, setConfirmOthers] = useState(false);
   // One idempotency key per opening, reused by retries until the save succeeds (FR-026).
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  const [idempotencyKey] = useState(() => newUuid());
   // After a save whose receipt upload failed, retries continue from the saved record.
   const savedRef = useRef<{ id: string; updatedAt: string } | null>(saved ? { id: saved.id, updatedAt: saved.updated_at } : null);
   const archivedUnit = saved && saved.units && !units.some((unit) => unit.id === saved.unit_id) ? { id: saved.unit_id, ...saved.units } : undefined;
@@ -85,7 +86,7 @@ function ExpenseDialogForm({ mode, units, onDone }: { mode: Mode; units: Expense
       }
       savedRef.current = { id: result.data.id, updatedAt: result.data.updatedAt };
       if (receipt) {
-        const attached = await attachReceipt(result.data.id, receipt);
+        const attached = await attachReceipt(result.data.id, receipt, result.data.updatedAt);
         if (!attached.ok) {
           router.refresh();
           setFailure(`The expense was saved, but the receipt was not attached: ${attached.message} Save again to retry the receipt.`);

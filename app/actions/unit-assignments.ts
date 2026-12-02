@@ -7,6 +7,7 @@ import { fleetToday } from "@/lib/dates/fleet-date";
 import { saveUnitAssignmentSchema, upcomingAssignmentsSchema } from "@/lib/validation/unit-assignments";
 import { ActionError } from "@/lib/actions/errors";
 import { run } from "@/lib/actions/run";
+import { refuseInDemo } from "@/lib/demo/guard";
 
 /**
  * Feature 010: saves a Daily assignment card. Without expectedUpdatedAt it records a new assignment;
@@ -16,6 +17,7 @@ import { run } from "@/lib/actions/run";
  */
 export async function saveUnitAssignment(input: unknown) {
   return run("Could not save the assignment. Reload the page and try again.", async () => {
+    refuseInDemo();
     await requirePermission("encode_operations");
     const value = saveUnitAssignmentSchema.parse(input);
     if (!value.driverId) throw new ActionError("DRIVER_REQUIRED", "Choose a driver first");

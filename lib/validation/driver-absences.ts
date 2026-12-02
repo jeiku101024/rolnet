@@ -1,9 +1,10 @@
 import { z } from "zod";
+import { isoDateSchema } from "@/lib/validation/common";
 
 // Feature 012 (contracts/actions.md AbsenceInput). A day-off's end date is its start date; an
 // On-leave needs a To date unless it is open-ended, and To can't be before From.
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date.");
+const isoDate = isoDateSchema;
 
 export const absenceInputSchema = z.object({
   id: z.uuid().optional(),
