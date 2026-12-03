@@ -6,6 +6,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth/guards";
 import { bringBackSchema, documentIdSchema, documentSchema, documentUploadRequestSchema, restoreVersionSchema, revertDocumentSchema } from "@/lib/validation/documents";
 import { ActionError } from "@/lib/actions/errors";
+import { verifyStoredObject } from "@/lib/uploads/verify-object";
 import { run } from "@/lib/actions/run";
 import { documentExtension } from "@/lib/uploads/rules";
 import { demoMode } from "@/lib/demo/mode";
@@ -51,6 +52,8 @@ export async function finalizeDocumentUpload(input: unknown) {
     refuseInDemo();
     const v = documentSchema.parse(input);
     const s = await createSupabaseServerClient();
+    // Feature 026 (R9, F10): look at the stored file itself before a record points at it.
+    await verifyStoredObject(s, { bucket: "documents", path: v.objectPath, declaredType: v.mimeType, sizeBytes: v.sizeBytes });
     const { data, error } = await s.rpc("save_compliance_document", { p_document: {
       document_type: v.documentType, unit_id: v.unitId ?? null, driver_id: v.driverId ?? null, document_number: v.documentNumber || null,
       issued_on: v.issuedOn ?? null, expires_on: v.expiresOn, object_path: v.objectPath, mime_type: v.mimeType, size_bytes: v.sizeBytes,

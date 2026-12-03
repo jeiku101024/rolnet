@@ -1,3 +1,5 @@
+import "server-only";
+
 import { createClient } from "@supabase/supabase-js";
 
 // Feature 013 (research R10): the service-role client, used only by the daily purge route

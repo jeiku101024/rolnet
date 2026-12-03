@@ -7,6 +7,7 @@ import { finalizeDocumentUpload, prepareDocumentUpload } from "@/app/actions/doc
 import { removeDocumentObject, uploadDocument } from "@/lib/uploads/documents";
 import { sha256File } from "@/lib/uploads/hash-file";
 import { documentFileProblem } from "@/lib/uploads/rules";
+import { contentProblem } from "@/lib/uploads/sniff";
 import { documentTypeLabels } from "@/lib/validation/documents";
 import { unitDocumentTypes } from "@/lib/documents/url-state";
 import type { PageDriver, PageUnit } from "@/lib/documents/page-query";
@@ -14,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input as FileInput } from "@/components/ui/input";
 import { FormField, Input, Select, ValidationSummary } from "@/components/ui/form-field";
 import { clientErrorMessage } from "@/components/forms/use-action-form";
+import { newUuid } from "@/lib/uuid";
 
 // Feature 013 (FR-030–FR-034): the one upload form, scoped by the pane that opened it. Uploading a
 // type the holder already has renews it; the previous file stays in History.
@@ -46,7 +48,7 @@ export function DocumentForm({ scope, units, drivers, preset, currentByKey, onSa
   const [failure, setFailure] = useState<string | undefined>();
   const [pending, setPending] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
-  const idempotencyKey = useRef(crypto.randomUUID());
+  const idempotencyKey = useRef(newUuid());
 
   const holders = isDriver ? drivers.map((driver) => ({ id: driver.id, name: driver.name })) : units.map((unit) => ({ id: unit.id, name: unit.name }));
   const holderName = holders.find((holder) => holder.id === holderId)?.name ?? "";
@@ -77,6 +79,8 @@ export function DocumentForm({ scope, units, drivers, preset, currentByKey, onSa
     if (!expiresOn) missing.expiresOn = "Enter the expiry date.";
     if (!file) missing.file = "Choose the document file.";
     else if (documentFileProblem(file)) missing.file = documentFileProblem(file) ?? undefined;
+    // Feature 026 (FR-016): the file must really be what it says it is, not only named like it.
+    else { try { missing.file = (await contentProblem(file, "document")) ?? undefined; } catch { missing.file = "This file could not be read. Choose the document file again."; } }
     setErrors(missing);
     setFailure(undefined);
     if (Object.keys(missing).length || !file) { setFailure("Fill in the required fields."); return; }

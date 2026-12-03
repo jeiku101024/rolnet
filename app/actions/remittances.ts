@@ -9,6 +9,8 @@ import { planPaymentChange } from "@/lib/remittances/payment-plan";
 import { hasPermission } from "@/lib/permissions/roles";
 import { ActionError } from "@/lib/actions/errors";
 import { run } from "@/lib/actions/run";
+import { refuseInDemo } from "@/lib/demo/guard";
+import { isIdempotencyReplay } from "@/lib/actions/idempotency";
 
 function revalidateRemittance(id?: string) {
   revalidatePath("/remittances");
@@ -18,6 +20,7 @@ function revalidateRemittance(id?: string) {
 
 export async function createRemittance(input: unknown) {
   return run("Could not save the remittance. Check the driver assignment for this date.", async () => {
+    refuseInDemo();
     await requireApprovedSession();
     const value = remittanceSchema.parse(input);
     const supabase = await createSupabaseServerClient();
@@ -26,6 +29,10 @@ export async function createRemittance(input: unknown) {
     // The database links the unit's assignment for the date and recalculates the due from the
     // disposition; the due here only satisfies the column.
     const { data, error } = await supabase.from("remittances").insert({ unit_id: value.unitId, driver_id: value.driverId, service_date: value.serviceDate, disposition: value.disposition, amount_due_centavos: value.disposition === "overnight_overtime" ? 30000 : 18000, notes: value.notes || null, idempotency_key: value.idempotencyKey }).select("id").single();
+    if (isIdempotencyReplay(error)) {
+      const { data: replay } = await supabase.from("remittances").select("id").eq("idempotency_key", value.idempotencyKey).maybeSingle();
+      if (replay) return { id: replay.id as string };
+    }
     if (error) throw error;
     revalidateRemittance();
     return { id: data.id as string };
@@ -34,6 +41,7 @@ export async function createRemittance(input: unknown) {
 
 export async function updateRemittanceNotes(input: unknown) {
   return run("Could not save the notes. Reload the page and try again.", async () => {
+    refuseInDemo();
     await requireApprovedSession();
     const value = remittanceNotesSchema.parse(input);
     const supabase = await createSupabaseServerClient();
@@ -49,12 +57,17 @@ export async function updateRemittanceNotes(input: unknown) {
 
 export async function addRemittancePayment(input: unknown) {
   return run("Could not save the payment. Check the amount and try again.", async () => {
+    refuseInDemo();
     await requireApprovedSession();
     const value = paymentSchema.parse(input);
     const supabase = await createSupabaseServerClient();
     const { data: existing } = await supabase.from("remittance_payments").select("id").eq("idempotency_key", value.idempotencyKey).maybeSingle();
     if (existing) return { id: existing.id as string };
     const { data, error } = await supabase.from("remittance_payments").insert({ remittance_id: value.remittanceId, paid_at: value.paidAt ?? new Date().toISOString(), amount_centavos: value.amountCentavos, notes: value.notes || null, idempotency_key: value.idempotencyKey }).select("id").single();
+    if (isIdempotencyReplay(error)) {
+      const { data: replay } = await supabase.from("remittance_payments").select("id").eq("idempotency_key", value.idempotencyKey).maybeSingle();
+      if (replay) return { id: replay.id as string };
+    }
     if (error) throw error;
     revalidateRemittance(value.remittanceId);
     return { id: data.id as string };
@@ -68,7 +81,7 @@ async function insertPayment(supabase: Supabase, remittanceId: string, amountCen
   const { data: existing } = await supabase.from("remittance_payments").select("id").eq("idempotency_key", key).maybeSingle();
   if (existing) return;
   const { error } = await supabase.from("remittance_payments").insert({ remittance_id: remittanceId, paid_at: paidAt, amount_centavos: amountCentavos, idempotency_key: key });
-  if (error) throw error;
+  if (error && !isIdempotencyReplay(error)) throw error;
 }
 
 /**
@@ -88,6 +101,7 @@ async function savedFacts(supabase: Awaited<ReturnType<typeof createSupabaseServ
  */
 export async function saveDailyRemittance(input: unknown) {
   return run("Could not save the remittance. Reload the page and try again.", async () => {
+    refuseInDemo();
     await requireApprovedSession();
     const value = dailyRemittanceSchema.parse(input);
     if (value.serviceDate > fleetToday()) throw new ActionError("INVALID_DATES", "Remittances can't be recorded for a future date.");
@@ -97,8 +111,10 @@ export async function saveDailyRemittance(input: unknown) {
       // The database checks the unit's assignment for the date (feature 010) and sets the due from
       // the disposition; the due here only satisfies the column.
       const { data, error } = await supabase.from("remittances").insert({ unit_id: value.unitId, driver_id: value.driverId, service_date: value.serviceDate, disposition: value.disposition, amount_due_centavos: value.disposition === "overnight_overtime" ? 30000 : 18000, notes: value.notes || null, idempotency_key: value.remittanceKey }).select("id, updated_at").single();
-      if (error) throw error;
-      saved = data;
+      if (isIdempotencyReplay(error)) saved = (await supabase.from("remittances").select("id, updated_at").eq("idempotency_key", value.remittanceKey).maybeSingle()).data;
+      else if (error) throw error;
+      else saved = data;
+      if (!saved) throw new ActionError("UNEXPECTED", "Could not save the remittance. Reload the page and try again.");
     }
     revalidateRemittance();
     const payment = value.paymentCentavos ?? 0;
@@ -122,16 +138,18 @@ export async function saveDailyRemittance(input: unknown) {
  */
 export async function editDailyRemittance(input: unknown) {
   return run("Could not save the changes. Reload the page and try again.", async () => {
+    refuseInDemo();
     const profile = await requireApprovedSession();
     const value = editDailyRemittanceSchema.parse(input);
     const supabase = await createSupabaseServerClient();
     const { data: remittance } = await supabase.from("remittances").select("id, service_date, notes, updated_at, remittance_payments(id, amount_centavos, deleted_at)").eq("id", value.remittanceId).is("deleted_at", null).maybeSingle();
     if (!remittance) throw new ActionError("NOT_FOUND", "This remittance was not found. Reload the page.");
-    if ((remittance.notes ?? "") !== value.notes) {
-      const { data, error } = await supabase.from("remittances").update({ notes: value.notes || null }).eq("id", remittance.id).eq("updated_at", value.expectedUpdatedAt).is("deleted_at", null).select("updated_at").maybeSingle();
-      if (error) throw error;
-      if (!data) throw new ActionError("STALE_RECORD", "Someone changed this remittance after you opened it. Reload the card and edit again.");
-    }
+    // Feature 026 (R1, F01): every save first claims the card at the version the screen showed, even when the
+    // notes did not change. The update bumps updated_at, so a second device holding the old version is
+    // refused here, before it can add the same payment increase again.
+    const { data: claimed, error: claimError } = await supabase.from("remittances").update({ notes: value.notes || null }).eq("id", remittance.id).eq("updated_at", value.expectedUpdatedAt).is("deleted_at", null).select("updated_at").maybeSingle();
+    if (claimError) throw claimError;
+    if (!claimed) throw new ActionError("STALE_RECORD", "Someone changed this remittance after you opened it. Reload the card and edit again.");
     const active = ((remittance.remittance_payments as { id: string; amount_centavos: number; deleted_at: string | null }[] | null) ?? []).filter((payment) => !payment.deleted_at);
     const current = active.reduce((sum, payment) => sum + Number(payment.amount_centavos), 0);
     const plan = planPaymentChange({ currentCentavos: current, targetCentavos: value.targetPaymentCentavos, isOwner: hasPermission(profile.role, "manage_master_data") });

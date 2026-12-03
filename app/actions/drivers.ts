@@ -11,6 +11,8 @@ import { driverDetailsSchema, driverIdSchema, driverRoleSchema, driverSchema, dr
 import { driverStatusLabel, driverStatusOf } from "@/lib/status/record-status";
 import { ActionError } from "@/lib/actions/errors";
 import { run } from "@/lib/actions/run";
+import { refuseInDemo } from "@/lib/demo/guard";
+import { uuidSchema } from "@/lib/validation/common";
 
 const labels = { fullName: "full name", driverKind: "role", isActive: "status", licenseNumber: "licence number", licenseExpiryDate: "licence expiry", phone: "contact number", address: "address", notes: "notes (1,000 characters at most)" };
 
@@ -28,6 +30,7 @@ function detailsRow(value: ReturnType<typeof driverDetailsSchema.parse>) {
 
 export async function createDriver(input: unknown) {
   return run("Could not save the driver. Check the licence and required details.", async () => {
+    refuseInDemo();
     await requirePermission("manage_master_data");
     const value = driverSchema.parse(input);
     const supabase = await createSupabaseServerClient();
@@ -44,6 +47,8 @@ export async function createDriver(input: unknown) {
 /** Edits a driver's details. The role changes only through setDriverRole and the status through setDriverStatus. */
 export async function updateDriver(id: string, input: unknown) {
   return run("Could not update the driver. Reload the page and try again.", async () => {
+    refuseInDemo();
+    uuidSchema.parse(id);
     await requirePermission("manage_master_data");
     const value = driverDetailsSchema.parse(input);
     const supabase = await createSupabaseServerClient();
@@ -63,6 +68,7 @@ export async function updateDriver(id: string, input: unknown) {
  */
 export async function setDriverStatus(input: unknown) {
   return run("Could not change the driver's status. Reload the page and try again.", async () => {
+    refuseInDemo();
     await requirePermission("manage_master_data");
     const value = driverStatusSchema.parse(input);
     const supabase = await createSupabaseServerClient();
@@ -115,6 +121,7 @@ export async function driverReleasePreview(input: unknown) {
 /** Switches Primary/Backup and logs it (FR-024–FR-027). Owner and staff (FR-050). */
 export async function setDriverRole(input: unknown) {
   return run("Could not change the driver's role. Reload the page and try again.", async () => {
+    refuseInDemo();
     await requirePermission("encode_operations");
     const value = driverRoleSchema.parse(input);
     const supabase = await createSupabaseServerClient();
@@ -130,6 +137,7 @@ export async function setDriverRole(input: unknown) {
 /** Undo from the role toast: reverts the switch and withdraws its history entry (FR-025). */
 export async function undoDriverRole(input: unknown) {
   return run("Could not undo the change. Switch the role back instead.", async () => {
+    refuseInDemo();
     await requirePermission("encode_operations");
     const value = undoDriverRoleSchema.parse(input);
     const supabase = await createSupabaseServerClient();
@@ -171,6 +179,8 @@ export async function previewAvailability(input: unknown) {
 
 export async function softDeleteDriver(id: string) {
   return run("Could not archive the driver. Reload the page and try again.", async () => {
+    refuseInDemo();
+    uuidSchema.parse(id);
     await requirePermission("manage_master_data");
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase.rpc("soft_delete_record", { p_table: "drivers", p_id: id });

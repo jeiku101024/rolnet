@@ -9,6 +9,7 @@ import { clientErrorMessage } from "@/components/forms/use-action-form";
 import { useToast } from "@/components/ui/toast";
 import { Input } from "@/components/ui/form-field";
 import { parseCentavos } from "@/lib/money/centavos";
+import { newUuid } from "@/lib/uuid";
 
 /** Shared pieces of the Sinking fund dialogs: submit handling, amount fields, and a searchable select. */
 
@@ -34,7 +35,7 @@ export function useSfSubmit(onDone: () => void) {
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<string | undefined>();
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [key] = useState(() => crypto.randomUUID());
+  const [key] = useState(() => newUuid());
   const markSaved = useSaveFeedback();
 
   async function submit<T>(action: () => Promise<ActionResult<T>>, message: (data: T) => string) {

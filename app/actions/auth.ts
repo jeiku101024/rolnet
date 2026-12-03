@@ -1,11 +1,15 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { assertSameOrigin } from "@/lib/auth/same-origin";
 import { failure, success, type ActionResult } from "@/lib/actions/result";
 import { demoMode, demoMasterEmail, demoMasterPassword } from "@/lib/demo/mode";
+import { refuseInDemo } from "@/lib/demo/guard";
+import { requirePermission } from "@/lib/auth/guards";
+import { run } from "@/lib/actions/run";
 import type { ProfileStatus } from "@/types/database";
 
 const credentialsSchema = z.object({ email: z.string().email(), password: z.string().min(6) });
@@ -79,17 +83,33 @@ export async function signOut(_previousState: ActionResult<null> | null = null):
   redirect("/login");
 }
 
+// Feature 026 (R11, F14): the owner check is made here as well as in the database, the id must be a UUID,
+// and a database refusal comes back as a plain message the staff page shows.
+const staffUserIdSchema = z.uuid();
+
+async function staffChange(fallback: string, change: (supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>) => PromiseLike<{ error: unknown }>) {
+  return run(fallback, async () => {
+    refuseInDemo();
+    await requirePermission("manage_users");
+    const supabase = await createSupabaseServerClient();
+    const { error } = await change(supabase);
+    if (error) throw error;
+    revalidatePath("/settings/staff");
+    return null;
+  });
+}
+
 export async function approveStaff(userId: string) {
-  const supabase = await createSupabaseServerClient();
-  return supabase.rpc("approve_staff_registration", { p_user_id: userId });
+  return staffChange("Could not approve this account. Reload the page and try again.", (supabase) =>
+    supabase.rpc("approve_staff_registration", { p_user_id: staffUserIdSchema.parse(userId) }));
 }
 
 export async function rejectStaff(userId: string, reason?: string) {
-  const supabase = await createSupabaseServerClient();
-  return supabase.rpc("reject_staff_registration", { p_user_id: userId, p_reason: reason });
+  return staffChange("Could not reject this registration. Reload the page and try again.", (supabase) =>
+    supabase.rpc("reject_staff_registration", { p_user_id: staffUserIdSchema.parse(userId), p_reason: reason }));
 }
 
 export async function setStaffStatus(userId: string, status: "approved" | "deactivated") {
-  const supabase = await createSupabaseServerClient();
-  return supabase.rpc("set_staff_account_status", { p_user_id: userId, p_status: status });
+  return staffChange("Could not change this account. Reload the page and try again.", (supabase) =>
+    supabase.rpc("set_staff_account_status", { p_user_id: staffUserIdSchema.parse(userId), p_status: z.enum(["approved", "deactivated"]).parse(status) }));
 }

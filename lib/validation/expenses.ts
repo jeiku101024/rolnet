@@ -1,8 +1,9 @@
 import { z } from "zod";
+import { positiveCentavosSchema, isoDateSchema } from "@/lib/validation/common";
 import { fleetToday } from "@/lib/dates/fleet-date";
 import { cleanCategoryName, expenseCategoryOptions } from "@/lib/expenses/categories";
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a date.");
+const isoDate = isoDateSchema;
 const futureMessage = "Dates can't be in the future.";
 
 const expenseFields = z.object({
@@ -11,7 +12,7 @@ const expenseFields = z.object({
   customCategory: z.string().transform(cleanCategoryName).optional(),
   expenseDate: isoDate,
   replacedDate: isoDate.optional(),
-  amountCentavos: z.number().int().positive("Enter an amount greater than ₱0.00."),
+  amountCentavos: positiveCentavosSchema,
   notes: z.string().max(1000, "Notes can be up to 1,000 characters.").optional(),
 });
 
@@ -50,6 +51,7 @@ export const receiptUploadSchema = z
     mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]),
     sizeBytes: z.number().int().positive().max(512000),
     sha256: z.string().regex(/^[a-f0-9]{64}$/),
+    expectedUpdatedAt: z.string().datetime({ offset: true }).optional(),
   })
   // A receipt must be stored in this expense's own folder (matches the database check).
   .refine((value) => value.objectPath.startsWith(`receipts/${value.expenseId.toLowerCase()}/`), {

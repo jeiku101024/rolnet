@@ -23,6 +23,7 @@ import { dueFor, type DailyCard as Card, type Disposition, type SavedCard } from
 import { unitStatusLabel } from "@/lib/status/record-status";
 import { unitsDailyHref } from "@/lib/units/view-params";
 import { SavingLabel } from "@/components/forms/form-status";
+import { newUuid } from "@/lib/uuid";
 
 export type CardView = Card & { notice?: string };
 
@@ -87,7 +88,7 @@ function RecordCard({ card, date, isToday, isOwner, onSaved, onDirty, onReload }
   const [reason, setReason] = useState("");
   const busy = useRef(false);
   const keys = useRef<{ remittance?: string; payment?: string }>({});
-  const key = (name: "remittance" | "payment") => (keys.current[name] ??= crypto.randomUUID());
+  const key = (name: "remittance" | "payment") => (keys.current[name] ??= newUuid());
 
   const due = saved ? saved.dueCentavos : dueFor(disposition);
   const typed = parseAmount(payment);

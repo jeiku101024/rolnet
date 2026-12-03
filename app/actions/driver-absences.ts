@@ -9,6 +9,7 @@ import { absenceToast, conflictMessage, covers, overlaps, type Absence } from "@
 import { absenceActionSchema, absenceFieldLabels, absenceInputSchema, endAbsenceSchema, saveAbsenceSchema, type AbsenceInput } from "@/lib/validation/driver-absences";
 import { ActionError } from "@/lib/actions/errors";
 import { run } from "@/lib/actions/run";
+import { refuseInDemo } from "@/lib/demo/guard";
 
 // Feature 012 (contracts/actions.md): dated absences. Owner and staff (FR-050). The database function
 // save_driver_absence re-checks every rule and releases assignments in the same transaction (R5).
@@ -78,6 +79,7 @@ export async function previewAbsence(input: unknown) {
 /** Adds or edits an absence, releasing exactly the assignments the user confirmed (FR-042). */
 export async function saveAbsence(input: unknown) {
   return run("Could not save the absence. Reload the page and try again.", async () => {
+    refuseInDemo();
     await requirePermission("encode_operations");
     const value = absenceInputSchema.parse(input);
     const { releaseIds } = saveAbsenceSchema.parse(input);
@@ -97,6 +99,7 @@ export async function saveAbsence(input: unknown) {
 /** Cancels an upcoming absence (FR-047). */
 export async function cancelAbsence(input: unknown) {
   return run("Could not cancel the absence. Reload the page and try again.", async () => {
+    refuseInDemo();
     await requirePermission("encode_operations");
     const value = absenceActionSchema.parse(input);
     const supabase = await createSupabaseServerClient();
@@ -111,6 +114,7 @@ export async function cancelAbsence(input: unknown) {
 /** Ends an absence covering today, optionally cancelling upcoming ones too (FR-045, End early, End leave now). */
 export async function endAbsence(input: unknown) {
   return run("Could not end the absence. Reload the page and try again.", async () => {
+    refuseInDemo();
     await requirePermission("encode_operations");
     const value = endAbsenceSchema.parse(input);
     const supabase = await createSupabaseServerClient();
@@ -127,6 +131,7 @@ export async function endAbsence(input: unknown) {
 /** "Still on leave": logs the check and hides the stale flag for the snooze period (FR-055). */
 export async function confirmLeave(input: unknown) {
   return run("Could not mark the leave as checked. Reload the page and try again.", async () => {
+    refuseInDemo();
     await requirePermission("encode_operations");
     const value = absenceActionSchema.pick({ id: true }).parse(input);
     const supabase = await createSupabaseServerClient();

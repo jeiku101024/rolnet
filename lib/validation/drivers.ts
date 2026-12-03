@@ -1,6 +1,7 @@
 import { z } from "zod";
+import { isoDateSchema } from "@/lib/validation/common";
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const isoDate = isoDateSchema;
 
 /** The editable details shared by Add driver and Edit details (feature 012 adds notes). */
 const driverDetails = z.object({

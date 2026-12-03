@@ -1,12 +1,13 @@
 import { z } from "zod";
+import { centavosSchema, positiveCentavosSchema, isoDateSchema } from "@/lib/validation/common";
 import { fleetToday } from "@/lib/dates/fleet-date";
 import { sfMessages } from "@/lib/sinking-fund/messages";
 import { SF_LOAN_STEP_CENTAVOS } from "@/lib/sinking-fund/rules";
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a date.");
+const isoDate = isoDateSchema;
 const notes = z.string().trim().max(500, "Notes can be up to 500 characters.").optional();
 const timestamp = z.string().min(1);
-const amount = z.number().int("Enter a peso amount such as 180 or 180.50.").positive("Enter an amount greater than ₱0.00.");
+const amount = positiveCentavosSchema;
 
 /** Dates can't be in the future (fleet time). The database re-checks with its own business date. */
 const pastDate = isoDate.refine((value) => value <= fleetToday(), "The date cannot be in the future.");
@@ -41,18 +42,18 @@ export const paymentSchema = z.object({
   loanId: z.string().uuid("Choose a loan."),
   date: pastDate,
   amountCentavos: amount,
-  interestPartCentavos: z.number().int().nonnegative().nullable().optional(),
+  interestPartCentavos: centavosSchema.nullable().optional(),
   notes,
   idempotencyKey: z.string().uuid(),
 });
 
 export const savingsWithdrawalSchema = depositSchema;
 
-export const loanWithdrawalSchema = z.object({ loanId: z.string().uuid(), expectedBalanceCentavos: z.number().int().positive() });
+export const loanWithdrawalSchema = z.object({ loanId: z.string().uuid(), expectedBalanceCentavos: positiveCentavosSchema });
 
 export const changeInterestSchema = z.object({
   paymentId: z.string().uuid(),
-  interestPartCentavos: z.number().int().nonnegative("Enter ₱0.00 or more."),
+  interestPartCentavos: centavosSchema,
   expectedUpdatedAt: timestamp,
 });
 
@@ -61,7 +62,7 @@ export const distributeSchema = z.object({
   participantIds: z.array(z.string().uuid()).min(1, "Tick at least one participant.").max(200, "Tick up to 200 participants."),
   notes,
   /** The total the owner saw in the pop-up; the database refuses the distribution if the figures changed since. */
-  expectedTotalCentavos: z.number().int().min(1, "There is nothing to distribute."),
+  expectedTotalCentavos: positiveCentavosSchema,
   idempotencyKey: z.string().uuid(),
 });
 

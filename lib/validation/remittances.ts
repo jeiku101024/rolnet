@@ -1,11 +1,12 @@
 import { z } from "zod";
+import { centavosSchema, positiveCentavosSchema, isoDateSchema } from "@/lib/validation/common";
 
 // Feature 010: a remittance is recorded under the unit's saved assignment for its date; the
 // database links it and checks the driver matches (validate_remittance).
 export const remittanceSchema = z.object({
   unitId: z.string().uuid(),
   driverId: z.string().uuid(),
-  serviceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  serviceDate: isoDateSchema,
   disposition: z.enum(["returned", "overnight_overtime"]),
   notes: z.string().max(1000).optional(),
   idempotencyKey: z.string().uuid(),
@@ -14,7 +15,7 @@ export const remittanceSchema = z.object({
 export const paymentSchema = z.object({
   remittanceId: z.string().uuid(),
   paidAt: z.string().datetime({ offset: true }).optional(),
-  amountCentavos: z.number().int().positive(),
+  amountCentavos: positiveCentavosSchema,
   notes: z.string().max(500).optional(),
   idempotencyKey: z.string().uuid(),
 });
@@ -25,7 +26,7 @@ export const remittanceNotesSchema = z.object({
   expectedUpdatedAt: z.string().datetime({ offset: true }).optional(),
 });
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const isoDate = isoDateSchema;
 
 /** Feature 008: saving an unrecorded Daily view card (contracts/daily-actions.md). */
 export const dailyRemittanceSchema = z.object({
@@ -34,7 +35,7 @@ export const dailyRemittanceSchema = z.object({
   serviceDate: isoDate,
   disposition: z.enum(["returned", "overnight_overtime"]),
   notes: z.string().max(1000).optional(),
-  paymentCentavos: z.number().int().min(0).optional(),
+  paymentCentavos: centavosSchema.optional(),
   remittanceKey: z.string().uuid(),
   paymentKey: z.string().uuid(),
 });
@@ -44,7 +45,7 @@ export const editDailyRemittanceSchema = z.object({
   remittanceId: z.string().uuid(),
   expectedUpdatedAt: z.string().datetime({ offset: true }),
   notes: z.string().max(1000),
-  targetPaymentCentavos: z.number().int().min(0),
+  targetPaymentCentavos: centavosSchema,
   reason: z.string().trim().min(3).max(500).optional(),
   paymentKey: z.string().uuid(),
 });

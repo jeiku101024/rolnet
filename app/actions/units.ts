@@ -10,11 +10,14 @@ import { run } from "@/lib/actions/run";
 import { fleetToday } from "@/lib/dates/fleet-date";
 import { demoMode } from "@/lib/demo/mode";
 import { loadArchiveSummary } from "@/lib/units/archive-summary";
+import { refuseInDemo } from "@/lib/demo/guard";
+import { uuidSchema } from "@/lib/validation/common";
 
 const labels = { name: "unit name", bodyNumber: "body number", plateNumber: "plate number", makeModel: "motorcycle", status: "status" };
 
 export async function createUnit(input: unknown) {
   return run("Could not save the unit. Check the details and try again.", async () => {
+    refuseInDemo();
     await requirePermission("manage_master_data");
     const value = unitSchema.parse(input);
     const supabase = await createSupabaseServerClient();
@@ -28,6 +31,8 @@ export async function createUnit(input: unknown) {
 /** Edits a unit's details. The status is changed only through setUnitStatus. */
 export async function updateUnit(id: string, input: unknown) {
   return run("Could not update the unit. Reload the page and try again.", async () => {
+    refuseInDemo();
+    uuidSchema.parse(id);
     await requirePermission("manage_master_data");
     const value = unitDetailsSchema.parse(input);
     const supabase = await createSupabaseServerClient();
@@ -47,6 +52,7 @@ export async function updateUnit(id: string, input: unknown) {
  */
 export async function setUnitStatus(input: unknown) {
   return run("Could not change the unit's status. Reload the page and try again.", async () => {
+    refuseInDemo();
     await requirePermission("manage_master_data");
     const value = unitStatusSchema.parse(input);
     const supabase = await createSupabaseServerClient();
@@ -89,6 +95,7 @@ export async function restoreUnit(input: unknown) {
 
 async function setArchived(input: unknown, archived: boolean) {
   return run(`Could not ${archived ? "archive" : "restore"} the unit. Reload the page and try again.`, async () => {
+    refuseInDemo();
     await requirePermission("manage_master_data");
     const value = unitArchiveSchema.parse(input);
     const supabase = await createSupabaseServerClient();

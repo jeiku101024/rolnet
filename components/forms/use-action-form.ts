@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import type { ActionFailure } from "@/lib/actions/result";
 import { useSaveFeedback } from "@/components/ui/save-feedback";
+import { newUuid } from "@/lib/uuid";
 
 export type FormStatus = { kind: "success" | "error"; message: string } | null;
 /** What a submit handler reports: a success message (the form is then reset) or a failure. */
@@ -37,7 +38,7 @@ export function useActionForm() {
   const keys = useRef<Record<string, string>>({});
 
   function key(name = "default") {
-    keys.current[name] ??= crypto.randomUUID();
+    keys.current[name] ??= newUuid();
     return keys.current[name];
   }
 
