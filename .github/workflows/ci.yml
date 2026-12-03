@@ -30,7 +30,10 @@ jobs:
       - run: corepack pnpm test
       - run: corepack pnpm check
       - run: corepack pnpm exec next build
+      # Feature 026 (R2): the deploy build refuses the demo flag, so build it the way it ships.
       - run: corepack pnpm build:vinext
+        env:
+          NEXT_PUBLIC_DEMO_MODE: "false"
 
   database:
     name: Migrations and pgTAP (constraints + RLS)
