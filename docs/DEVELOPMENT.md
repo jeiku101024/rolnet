@@ -353,6 +353,19 @@ closes the year.
   Playwright needs demo mode on its own dev server (one `next dev` per folder): start the `demo-dev` entry of
   `.claude/launch.json` and set `PLAYWRIGHT_BASE_URL=http://localhost:3200`.
 
+### Landscape phones (feature 027)
+
+Screens 500px tall or less use a compact layout (icon rail, thin header, two-column forms, 2 to 3 card
+columns). `tests/e2e/landscape-layout.spec.ts` runs in the Playwright projects `landscape-740x360`,
+`landscape-844x390`, `landscape-915x412` and `landscape-956x440`, plus `desktop` (1280x800) as a regression
+guard; the 360px `mobile` project ignores it. Like the other e2e specs it needs demo mode:
+
+    $env:PLAYWRIGHT_BASE_URL = "http://localhost:3200"
+    corepack pnpm exec playwright test tests/e2e/landscape-layout.spec.ts
+
+If a CSS change in `app/globals.css` does not show up in the demo dev server, stop it and delete `.next/dev/cache`
+and `.next/cache`, then start it again (the Turbopack cache can go stale after a `git stash`).
+
 ## Validation and release
 
 Run lint, typecheck, tests, vinext check, and build:vinext. With a database runtime, also run all Supabase migrations, pgTAP, Storage/RLS tests, Playwright journeys, 100-unit/24-month dashboard performance checks, report reconciliation (a month's XLSX totals against List view and the Expenses page), and the acceptance protocol in specs/001-fleet-management/quickstart.md.

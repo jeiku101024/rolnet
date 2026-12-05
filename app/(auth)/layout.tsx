@@ -11,7 +11,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <AuthBackground />
-      <section className="workspace workspace-narrow flex flex-1 flex-col items-center justify-center gap-6 py-10">
+      <section className="workspace workspace-narrow flex flex-1 flex-col items-center justify-center gap-6 py-10 short:justify-start short:gap-3">
         <BrandLogo variant="full" className="logo-full-auth mx-auto" priority />
         <div className="w-full">
           <Suspense fallback={null}>

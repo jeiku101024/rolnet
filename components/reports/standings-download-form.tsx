@@ -26,7 +26,7 @@ export function StandingsDownloadForm({ years }: { years: number[] }) {
     saveFile(new Uint8Array(await response.arrayBuffer()), fileName);
     return { ok: true, message: `Report downloaded: ${fileName}.`, keepValues: true };
   }}>
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="field-grid">
       <FormField label="Month" required><Select value={chosenMonth} onChange={(event) => setMonth(event.target.value)}>{months.map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}</Select></FormField>
       <FormField label="Year" required><Select value={year} onChange={(event) => setYear(event.target.value)}>{years.map((value) => <option key={value} value={value}>{value}</option>)}</Select></FormField>
     </div>

@@ -108,7 +108,7 @@ export function DocumentForm({ scope, units, drivers, preset, currentByKey, onSa
 
   return <form noValidate className="grid gap-4" onSubmit={submit}>
     <p className="text-body-sm text-muted">Uploading a type the holder already has renews it. The previous file stays in the history.</p>
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="field-grid">
       <FormField label="Document type" required>
         <Select name="documentType" value={documentType} disabled={isDriver || fixed} aria-invalid={Boolean(errors.documentType) || undefined}
           onChange={(event) => { setDocumentType(event.target.value); setErrors((previous) => ({ ...previous, documentType: undefined })); }}>
@@ -131,7 +131,7 @@ export function DocumentForm({ scope, units, drivers, preset, currentByKey, onSa
     {currentId ? <p className="flex items-start gap-2 rounded-md bg-info-soft p-3 text-body-sm text-info" role="status">
       <Info aria-hidden="true" size={16} className="mt-0.5 shrink-0" />{holderName} already has a {typeLabel}. This upload renews it.
     </p> : null}
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="field-grid">
       <FormField label="Document number"><Input name="documentNumber" maxLength={120} /></FormField>
       <FormField label="Issued on"><Input name="issuedOn" type="date" /></FormField>
       <FormField label="Expiry date" required hint={isDriver ? "Uploading a license also sets the driver's license expiry date." : undefined}>

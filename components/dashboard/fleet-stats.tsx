@@ -10,7 +10,7 @@ function Tile({ label, value, detail, href, tone = "text-ink" }: { label: string
 
 /** This month's headline figures (US5, FR-021). Money comes summed in centavos; only formatted here. */
 export function FleetStats({ stats, monthLabel }: { stats: Stats; monthLabel: string }) {
-  return <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5" aria-label={`Fleet figures for ${monthLabel}`}>
+  return <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5 short:grid-cols-3" aria-label={`Fleet figures for ${monthLabel}`}>
     <Tile label="Collected" value={formatPesos(stats.collectedCentavos)} />
     <Tile label="Expenses" value={formatPesos(stats.expenseCentavos)} />
     <Tile label="Net income" value={formatPesos(stats.netCentavos)} detail={stats.netCentavos < 0 ? "Spent more than collected" : "Collected minus expenses"} tone={stats.netCentavos < 0 ? "text-danger" : "text-ok"} />

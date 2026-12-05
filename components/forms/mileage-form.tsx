@@ -26,7 +26,7 @@ export function MileageForm({ unitId, currentMileage, onSaved, heading = true }:
     return { ok: true, message: result.data.updated ? "Mileage reading for that date corrected." : "Mileage saved." };
   })}>
     {heading ? <h2 className="font-semibold">Record mileage</h2> : null}
-    <div className="grid gap-4 sm:grid-cols-2"><FormField label="Reading date" required><Input required name="readingDate" type="date" defaultValue={fleetToday()} /></FormField><FormField label="Odometer (km)" required hint={`Current reading: ${currentMileage.toLocaleString()} km. Readings cannot go down over time.`}><Input required name="mileage" inputMode="numeric" /></FormField></div>
+    <div className="field-grid"><FormField label="Reading date" required><Input required name="readingDate" type="date" defaultValue={fleetToday()} /></FormField><FormField label="Odometer (km)" required hint={`Current reading: ${currentMileage.toLocaleString()} km. Readings cannot go down over time.`}><Input required name="mileage" inputMode="numeric" /></FormField></div>
     <FormField label="Notes"><Input name="notes" maxLength={500} /></FormField>
     <FormFooter pending={pending} status={status} label="Save mileage" />
   </FormPanel>;

@@ -11,7 +11,7 @@ export function DailyBoardSkeleton({ eyebrow, title }: { eyebrow: string; title:
           <SkeletonText className="w-32" />
         </div>
         <Skeleton className="h-2 w-full rounded-full" />
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 desk:grid-cols-4">
+        <div className="board-grid">
           {Array.from({ length: 8 }, (_, index) => (
             <SkeletonCard key={index} className="gap-3 px-4">
               <Skeleton className="h-5 w-32" />

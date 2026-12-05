@@ -100,7 +100,7 @@ export function DailyView({ board, isOwner, reportButton }: { board: DailyBoard;
         <Button type="button" variant="outline" onClick={() => goTo(newDay)}>Switch to today</Button>
       </div> : null}
 
-      {cards.length ? <div className="grid grid-cols-1 gap-4 md:grid-cols-2 desk:grid-cols-4">
+      {cards.length ? <div className="board-grid">
         {cards.map((card) => <DailyCard key={card.kind === "saved" ? `${card.key}:${card.updatedAt}:${card.receivedCentavos}` : card.key} card={card} date={board.date} isToday={board.isToday} isOwner={isOwner} onSaved={onSaved} onDirty={onDirty} onReload={onReload} />)}
       </div> : <p className="rounded-md border border-rule bg-surface px-4 py-8 text-center font-semibold text-ink">No units scheduled for this date.</p>}
     </div>

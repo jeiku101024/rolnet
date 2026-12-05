@@ -63,7 +63,7 @@ export function AddUnitDialog() {
     <DialogContent title="Add a unit">
       <form noValidate className="grid gap-4" onSubmit={submit}>
         <FormField label="Unit name" required><Input name="name" maxLength={40} placeholder="e.g. ROLNET-1" aria-invalid={Boolean(errors.name) || undefined} /><FieldError message={errors.name} /></FormField>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="field-grid">
           <FormField label="Body number" required><Input name="bodyNumber" maxLength={40} aria-invalid={Boolean(errors.bodyNumber) || undefined} /><FieldError message={errors.bodyNumber} /></FormField>
           <FormField label="Plate number" required><Input name="plateNumber" className="uppercase" maxLength={20} aria-invalid={Boolean(errors.plateNumber) || undefined} /><FieldError message={errors.plateNumber} /></FormField>
         </div>

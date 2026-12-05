@@ -130,14 +130,16 @@ export function AddTransactionDialog({ participants, openLoans, prefill, isOwner
           </Select>
         </Field> : null}
 
-        <Field label="Date" required htmlFor="sf-date" error={errorFor("date")}>
-          <Input id="sf-date" type="date" value={date} max={today} min={type === "payment" && loan ? loan.loan_date : undefined} onChange={(event) => setDate(event.target.value)} aria-invalid={errorFor("date") ? true : undefined} />
-        </Field>
+        <div className="field-pair">
+          <Field label="Date" required htmlFor="sf-date" error={errorFor("date")}>
+            <Input id="sf-date" type="date" value={date} max={today} min={type === "payment" && loan ? loan.loan_date : undefined} onChange={(event) => setDate(event.target.value)} aria-invalid={errorFor("date") ? true : undefined} />
+          </Field>
 
-        <Field label="Amount (₱)" required htmlFor="sf-amount" error={amountError}
-          hint={type === "loan" ? `Available to borrow: ${formatPesos(available)}` : type === "payment" && loan ? <button type="button" className="font-semibold text-brand-dark underline" onClick={() => setAmountText(pesoText(loan.balance_centavos))}>Pay full balance</button> : null}>
-          <AmountInput id="sf-amount" value={amountText} onChange={setAmountText} step={type === "loan" ? SF_LOAN_STEP_CENTAVOS : undefined} invalid={Boolean(amountError)} describedBy={amountError ? "sf-amount-error" : undefined} />
-        </Field>
+          <Field label="Amount (₱)" required htmlFor="sf-amount" error={amountError}
+            hint={type === "loan" ? `Available to borrow: ${formatPesos(available)}` : type === "payment" && loan ? <button type="button" className="font-semibold text-brand-dark underline" onClick={() => setAmountText(pesoText(loan.balance_centavos))}>Pay full balance</button> : null}>
+            <AmountInput id="sf-amount" value={amountText} onChange={setAmountText} step={type === "loan" ? SF_LOAN_STEP_CENTAVOS : undefined} invalid={Boolean(amountError)} describedBy={amountError ? "sf-amount-error" : undefined} />
+          </Field>
+        </div>
 
         {type === "loan" ? <div className="grid gap-2">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Quick amounts">

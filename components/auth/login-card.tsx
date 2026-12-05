@@ -22,7 +22,7 @@ export function LoginCard() {
   const error = active ? loginErrorMessage(state?.code ?? params.get("error") ?? undefined) : undefined;
   const registered = active && params.get("registered") === "1";
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 short:space-y-3">
       <div><h1 className="text-page-title font-semibold">Sign in</h1><p className="mt-2 text-body-sm text-muted">Use your approved account to continue.</p></div>
       {registered ? <p role="status" className="rounded-md bg-ok-soft p-3 text-body-sm text-ok">Registration received. An owner must approve your account before you can sign in.</p> : null}
       {demoMode ? <p className="rounded-md bg-brand-soft p-3 text-body-sm text-brand-dark">Demo mode: <strong>{demoMasterEmail}</strong> / <strong>{demoMasterPassword}</strong></p> : null}

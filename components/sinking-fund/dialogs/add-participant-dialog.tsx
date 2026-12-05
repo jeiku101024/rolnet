@@ -36,12 +36,14 @@ export function AddParticipantDialog({ drivers, open, onOpenChange }: { drivers:
   return <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent title="Add participant" description="A new participant starts with ₱0.00 savings. Record any earlier savings as a first deposit.">
       <form noValidate className="grid gap-4" onSubmit={onSubmit}>
-        <Field label="Import from drivers" htmlFor="sf-driver" hint="Optional. Fills the name and links this participant to the driver.">
-          <SearchableSelect id="sf-driver" label="Import from drivers" options={drivers.map((driver) => ({ id: driver.id, label: driver.full_name }))} value={driverId} onChange={chooseDriver} placeholder="Search drivers" clearLabel="Clear driver" />
-        </Field>
-        <Field label="Name" required htmlFor="sf-name" error={shownNameError}>
-          <Input id="sf-name" value={name} onChange={(event) => setName(event.target.value)} autoComplete="off" aria-invalid={shownNameError ? true : undefined} aria-describedby={shownNameError ? "sf-name-error" : undefined} />
-        </Field>
+        <div className="field-pair">
+          <Field label="Import from drivers" htmlFor="sf-driver" hint="Optional. Fills the name and links this participant to the driver.">
+            <SearchableSelect id="sf-driver" label="Import from drivers" options={drivers.map((driver) => ({ id: driver.id, label: driver.full_name }))} value={driverId} onChange={chooseDriver} placeholder="Search drivers" clearLabel="Clear driver" />
+          </Field>
+          <Field label="Name" required htmlFor="sf-name" error={shownNameError}>
+            <Input id="sf-name" value={name} onChange={(event) => setName(event.target.value)} autoComplete="off" aria-invalid={shownNameError ? true : undefined} aria-describedby={shownNameError ? "sf-name-error" : undefined} />
+          </Field>
+        </div>
         <Field label="Notes" htmlFor="sf-notes">
           <Textarea id="sf-notes" value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={500} />
         </Field>

@@ -100,6 +100,9 @@
 
   /* The signed-in top bar and the sidebar header share this height so their bottom borders line up. */
   --shell-header-height: 6.25rem;
+  /* Feature 027: compact-height shell. */
+  --rail-width: 4rem;
+  --shell-header-height-short: 2.75rem; /* equals --space-touch so header controls keep their tap size */
 }
 
 /* Feature 018: dark theme. The class is set before first paint by lib/theme/theme-script.ts.
@@ -144,6 +147,8 @@
 }
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Feature 027: compact height. Any screen 500 px tall or less (phones turned sideways). Use `@variant short` in this file so the threshold lives in one place. */
+@custom-variant short (@media (max-height: 31.25rem));
 
 @theme inline {
   --color-background: var(--background);
@@ -254,17 +259,17 @@
   .text-muted { color: var(--token-muted); }
   .cn-font-heading { font-family: var(--font-geist-sans), sans-serif; }
   .font-data { font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
-  .layout-shell { width: 100%; max-width: 96rem; margin-inline: auto; padding-inline: var(--space-page-x); }
-  .workspace { width: 100%; min-width: 0; max-width: 96rem; margin-inline: auto; padding: var(--space-8) var(--space-page-x) var(--space-12); }
+  .layout-shell { width: 100%; max-width: 96rem; margin-inline: auto; padding-inline: max(var(--space-page-x), env(safe-area-inset-left)) max(var(--space-page-x), env(safe-area-inset-right)); }
+  .workspace { width: 100%; min-width: 0; max-width: 96rem; margin-inline: auto; padding: var(--space-8) max(var(--space-page-x), env(safe-area-inset-right)) var(--space-12) max(var(--space-page-x), env(safe-area-inset-left)); @variant short { padding-block: var(--space-4); } }
   .workspace-narrow { max-width: 42rem; }
-  .workspace-header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-4); border-bottom: 1px solid var(--token-rule); padding-bottom: var(--space-5); }
+  .workspace-header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-4); border-bottom: 1px solid var(--token-rule); padding-bottom: var(--space-5); @variant short { gap: var(--space-3); padding-bottom: var(--space-3); } }
   .workspace-grid { display: grid; min-width: 0; gap: var(--space-8); }
   .workspace-grid > * { min-width: 0; }
   .workspace-grid-wide { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: var(--space-8); }
   .workspace-grid-wide > * { min-width: 0; }
   /* Inside a card: no rule on the top or bottom edge (feature 016); the card keeps its own outline. */
   .data-region { min-width: 0; overflow: hidden; background: var(--token-surface); }
-  form.data-region { border: 1px solid var(--border); border-radius: var(--radius-xl); padding: var(--space-6); box-shadow: 0 1px 2px rgb(0 0 0 / 0.04); }
+  form.data-region { border: 1px solid var(--border); border-radius: var(--radius-xl); padding: var(--space-6); box-shadow: 0 1px 2px rgb(0 0 0 / 0.04); @variant short { padding: var(--space-4); } }
   .data-scroll { overflow-x: auto; }
   .data-table { width: 100%; min-width: var(--space-table-min); border-collapse: collapse; text-align: left; font-size: var(--token-text-body-sm); }
   .data-table th { padding: var(--space-3) var(--space-4); color: var(--token-muted); font-size: var(--token-text-label); font-weight: 700; letter-spacing: 0.03em; }
@@ -278,8 +283,29 @@
   .logo-full-header { width: 7.5rem; height: auto; }
   .logo-full-auth { width: min(20rem, 92%); height: auto; }
   @media (min-width: 48rem) { .logo-full-auth { width: 26rem; } }
+  /* Feature 027: a small logo on short screens so the sign-in form is not pushed off the screen. Declared after the 48rem rule so it wins. */
+  .logo-full-auth { @variant short { width: 6rem; } }
   .logo-horizontal { width: 13.5rem; height: auto; max-width: 100%; }
   .touch-target { min-height: var(--space-touch); }
+  .rail-safe { padding-left: env(safe-area-inset-left); }
+  /* Feature 027: a dialog never taller than the visible screen (the keyboard shrinks it with `interactive-widget`). */
+  .dialog-panel { @variant short { max-height: calc(100dvh - 1rem); } }
+  /* Feature 027: one column on phones; two from 40rem and on any short screen. Notes and descriptions use .field-wide. */
+  .field-grid { display: grid; min-width: 0; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); @variant short { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 40rem) { .field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .field-grid > * { min-width: 0; }
+  .field-grid > .field-wide { grid-column: 1 / -1; }
+  /* Two fields that sit side by side only on short screens; stacked everywhere else, so portrait and desktop are unchanged. */
+  .field-pair { display: grid; min-width: 0; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); @variant short { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+  .field-pair > * { min-width: 0; }
+  /* Feature 027: one card per unit. 1 column on phones, 2 from 48rem, 4 from the desk breakpoint; on short screens 2 from 46.25rem (740 px) and 3 from 56.25rem (900 px), still 4 from desk. */
+  .board-grid { display: grid; min-width: 0; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+  .board-grid > * { min-width: 0; }
+  @media (min-width: 48rem) { .board-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 75rem) { .board-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (max-height: 31.25rem) and (min-width: 46.25rem) { .board-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-height: 31.25rem) and (min-width: 56.25rem) { .board-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-height: 31.25rem) and (min-width: 75rem) { .board-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   .ledger-row { border-bottom: 1px solid var(--token-rule); padding-block: var(--space-3); }
   .status-badge { display: inline-flex; align-items: center; gap: var(--space-1); border-radius: var(--token-radius-sm); padding: var(--space-1) var(--space-2); font-size: var(--token-text-label); font-weight: 700; line-height: 1.2; }
   .muted-link { color: var(--token-brand-dark); font-weight: 600; text-decoration: underline; text-underline-offset: 0.18em; }
@@ -297,6 +323,9 @@
   .panel-rows > li:nth-child(n + 4) { display: flex; }
   .panel-more-phone { display: none; }
 }
+
+/* Feature 027: tighter page spacing on short screens. Declared after the 48rem block so it wins on wide phones. */
+:root { @variant short { --space-page-x: 1rem; --space-section-y: 1.5rem; } }
 
 /* Feature 018: pop-ups. Base UI sets data-starting-style on mount and data-ending-style on close;
    only opacity, scale and translate are animated (individual properties, so a popup's own

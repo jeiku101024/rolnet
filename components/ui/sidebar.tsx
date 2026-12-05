@@ -4,6 +4,7 @@ import * as React from "react";
 import { PanelLeftIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { useCompactHeight } from "@/hooks/use-compact-height";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 
@@ -34,14 +35,15 @@ export function SidebarProvider({
   defaultOpen = true,
 }: React.ComponentProps<"div"> & { defaultOpen?: boolean }) {
   const isMobile = useIsMobile();
+  const compact = useCompactHeight();
   const hydrated = React.useSyncExternalStore(subscribeNoop, () => true, () => false);
   const [open, setOpen] = React.useState(defaultOpen);
   const [openMobile, setOpenMobile] = React.useState(false);
   const toggleSidebar = React.useCallback(() => {
     const mobileViewport = typeof window !== "undefined" && window.innerWidth < 768;
-    if (isMobile || mobileViewport) setOpenMobile((current) => !current);
+    if (isMobile || mobileViewport || compact) setOpenMobile((current) => !current);
     else setOpen((current) => !current);
-  }, [isMobile]);
+  }, [isMobile, compact]);
 
   const value = React.useMemo(
     () => ({ hydrated, isMobile, open, openMobile, setOpen, setOpenMobile, toggleSidebar }),
@@ -51,7 +53,7 @@ export function SidebarProvider({
   return (
     <SidebarContext.Provider value={value}>
       <div
-        className={cn("group/sidebar-wrapper flex min-h-screen w-full bg-canvas", className)}
+        className={cn("group/sidebar-wrapper flex min-h-dvh w-full bg-canvas", className)}
         data-sidebar-hydrated={hydrated ? "true" : "false"}
         data-sidebar-open={open ? "true" : "false"}
         data-slot="sidebar-wrapper"
@@ -62,36 +64,45 @@ export function SidebarProvider({
   );
 }
 
-export function Sidebar({ className, children, ...props }: React.ComponentProps<"aside">) {
+/**
+ * `rail` is the compact-height (500 px tall or less) navigation. On such screens the wide sidebar is replaced
+ * by the rail, and the full menu opens as the same slide-over used on narrow phones.
+ */
+export function Sidebar({ className, children, rail, ...props }: React.ComponentProps<"aside"> & { rail?: (open: () => void) => React.ReactNode }) {
   const { isMobile, open, openMobile, setOpenMobile } = useSidebar();
+  const compact = useCompactHeight();
 
-  if (isMobile) {
-    return (
-      <Sheet open={openMobile} onOpenChange={setOpenMobile}>
-        <SheetContent aria-label="Primary navigation" className={cn("p-0", className)} side="left">
-          <div className="sr-only">
-            <SheetTitle>ROLNET navigation</SheetTitle>
-            <SheetDescription>Fleet pages and account actions.</SheetDescription>
-          </div>
-          <aside className="flex h-full min-h-0 flex-col" {...props}>{children}</aside>
-        </SheetContent>
-      </Sheet>
-    );
-  }
+  const sheet = (
+    <Sheet open={openMobile} onOpenChange={setOpenMobile}>
+      <SheetContent aria-label="Primary navigation" className={cn("p-0", className)} side="left">
+        <div className="sr-only">
+          <SheetTitle>ROLNET navigation</SheetTitle>
+          <SheetDescription>Fleet pages and account actions.</SheetDescription>
+        </div>
+        <aside className="flex h-full min-h-0 flex-col" {...props}>{children}</aside>
+      </SheetContent>
+    </Sheet>
+  );
+
+  if (isMobile && !compact) return sheet;
 
   return (
-    <aside
-      aria-label="Primary navigation"
-      className={cn(
-        "hidden h-screen w-64 shrink-0 flex-col border-r border-rule bg-surface text-ink md:sticky md:top-0 md:flex",
-        !open && "md:hidden",
-        className,
-      )}
-      data-slot="sidebar"
-      {...props}
-    >
-      {children}
-    </aside>
+    <>
+      <aside
+        aria-label="Primary navigation"
+        className={cn(
+          "hidden h-screen w-64 shrink-0 flex-col border-r border-rule bg-surface text-ink md:sticky md:top-0 md:flex short:hidden",
+          !open && "md:hidden",
+          className,
+        )}
+        data-slot="sidebar"
+        {...props}
+      >
+        {children}
+      </aside>
+      {rail ? <div className="sticky top-0 hidden h-dvh shrink-0 short:flex">{rail(() => setOpenMobile(true))}</div> : null}
+      {compact ? sheet : null}
+    </>
   );
 }
 

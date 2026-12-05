@@ -26,7 +26,7 @@ export function AssignmentView({ board, isOwner }: { board: AssignmentBoard; isO
       </div>
       <Progress value={board.assignable ? Math.round((board.assigned / board.assignable) * 100) : 0} aria-label="Units assigned" />
 
-      {board.cards.length ? <div className="grid grid-cols-1 gap-4 md:grid-cols-2 desk:grid-cols-4">
+      {board.cards.length ? <div className="board-grid">
         {board.cards.map((card) => <AssignmentCard key={card.kind === "saved" || card.kind === "locked" ? `${card.key}:${card.updatedAt}:${card.kind}` : `${card.key}:${card.kind}`} card={card} date={board.date} today={board.today} isOwner={isOwner} />)}
       </div> : <p className="rounded-md border border-rule bg-surface px-4 py-8 text-center font-semibold text-ink">{isOwner ? "No units to assign. Add a unit in List view." : "No units to assign."}</p>}
     </div>
