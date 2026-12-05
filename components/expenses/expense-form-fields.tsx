@@ -117,7 +117,7 @@ export function ExpenseFormFields({ values, errors, units, archivedUnit, hasRece
       <Input name="customCategory" maxLength={80} value={values.customCategory} aria-invalid={invalid("customCategory")} onChange={(event) => onChange({ customCategory: event.target.value })} />
       <FieldError message={errors.customCategory} />
     </FormField> : null}
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="field-grid">
       <FormField label="Expense date" required>
         <Input name="expenseDate" type="date" max={today} value={values.expenseDate} aria-invalid={invalid("expenseDate")}
           onChange={(event) => onChange(values.replacedTouched ? { expenseDate: event.target.value } : { expenseDate: event.target.value, replacedDate: event.target.value })} />

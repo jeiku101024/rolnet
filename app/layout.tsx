@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
 import { Suspense, type ReactNode } from "react";
 import { AppShell } from "@/components/navigation/app-shell";
@@ -15,6 +15,13 @@ export const metadata: Metadata = {
     icon: "/brand/rolnet-icon.svg",
     apple: "/brand/apple-touch-icon.png",
   },
+};
+
+// Feature 027: draw under notches (content is padded by the safe-area insets) and let the on-screen
+// keyboard shrink the layout so dialogs and forms can keep the focused field in view.
+export const viewport: Viewport = {
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
 };
 
 // The session is read from cookies, which is runtime data under Cache Components. Reading it inside

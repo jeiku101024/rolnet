@@ -4,6 +4,7 @@ import * as React from "react";
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
 import { XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useKeepFocusVisible } from "@/hooks/use-keep-focus-visible";
 import { cn } from "@/lib/utils";
 
 function Sheet(props: SheetPrimitive.Root.Props) {
@@ -41,10 +42,12 @@ function SheetContent({
   side?: "top" | "right" | "bottom" | "left";
   showCloseButton?: boolean;
 }) {
+  const keepFocusVisible = useKeepFocusVisible();
   return (
     <SheetPortal>
       <SheetOverlay />
       <SheetPrimitive.Popup
+        onFocus={keepFocusVisible}
         data-slot="sheet-content"
         data-side={side}
         className={cn(

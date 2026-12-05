@@ -14,10 +14,10 @@ function PopoverTrigger(props: PopoverPrimitive.Trigger.Props) {
 function PopoverContent({ className, align = "start", side = "bottom", sideOffset = 6, children, ...props }: PopoverPrimitive.Popup.Props & Pick<PopoverPrimitive.Positioner.Props, "align" | "side" | "sideOffset">) {
   return (
     <PopoverPrimitive.Portal>
-      <PopoverPrimitive.Positioner className="z-50" align={align} side={side} sideOffset={sideOffset}>
+      <PopoverPrimitive.Positioner className="z-50" align={align} side={side} sideOffset={sideOffset} collisionPadding={8}>
         <PopoverPrimitive.Popup
           data-slot="popover-content"
-          className={cn("motion-popup motion-popup-origin max-w-sm rounded-md border border-rule bg-surface p-3 text-body-sm text-ink outline-none", className)}
+          className={cn("motion-popup motion-popup-origin max-h-(--available-height) max-w-sm overflow-y-auto rounded-md border border-rule bg-surface p-3 text-body-sm text-ink outline-none", className)}
           {...props}
         >
           {children}

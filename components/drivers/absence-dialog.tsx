@@ -147,7 +147,7 @@ export function AbsenceDialog({ open, onOpenChange, driver, initialType = "day_o
           <SegmentedToggle label="Absence type" value={type} options={typeOptions} onChange={(next) => { setType(next); setErrors({}); }} />
         </div>
         {isLeave ? <>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="field-grid">
             <FormField label="From" required><Input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} aria-invalid={Boolean(errors.startDate) || undefined} /><FieldError message={errors.startDate} /></FormField>
             <FormField label="To" required={!openEnded}><Input id={endId} type="date" value={openEnded ? "" : endDate} min={startDate || undefined} disabled={openEnded} onChange={(event) => setEndDate(event.target.value)} aria-invalid={Boolean(errors.endDate) || undefined} /><FieldError message={errors.endDate} /></FormField>
           </div>

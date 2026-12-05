@@ -24,7 +24,7 @@ export function PaymentForm({ remittanceId, rentalCentavos, balanceCentavos }: {
     return { ok: true, message: "Payment saved." };
   })}>
     <h2 className="font-semibold">Add payment</h2>
-    <div className="grid gap-4 sm:grid-cols-2"><FormField label="Amount received (₱)" required hint={`Balance: ${formatPesos(balanceCentavos)}. Payments can't exceed the rental.`}><Input required name="amount" inputMode="decimal" placeholder="0.00" /></FormField><FormField label="Notes"><Input name="notes" maxLength={500} /></FormField></div>
+    <div className="field-grid"><FormField label="Amount received (₱)" required hint={`Balance: ${formatPesos(balanceCentavos)}. Payments can't exceed the rental.`}><Input required name="amount" inputMode="decimal" placeholder="0.00" /></FormField><FormField label="Notes"><Input name="notes" maxLength={500} /></FormField></div>
     <FormFooter pending={pending} status={status} label="Save payment" />
   </FormPanel>;
 }

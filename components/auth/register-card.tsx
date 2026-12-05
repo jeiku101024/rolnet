@@ -19,7 +19,7 @@ export function RegisterCard() {
     ? "We could not create this account. Check your name, email and a password of at least 6 characters, then try again."
     : undefined;
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 short:space-y-3">
       <div><p className="text-label font-semibold text-brand-dark">ROLNET Fleet</p><h1 className="mt-2 text-page-title font-semibold">Staff registration</h1><p className="mt-2 text-body-sm text-muted">An owner must approve your account before you can access fleet data.</p></div>
       <ValidationSummary message={error} />
       <FormPanel action={formAction} className="space-y-4">

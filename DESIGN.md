@@ -63,9 +63,19 @@ The yellow brand accent never carries white text. Status colors are deliberately
 - Touch targets are at least `44px` high.
 - The base radius is 4px; the control radius is 6px. There are no pill-shaped controls.
 - Shadows are absent except for the focus ring. Separation comes from rules and spacing.
-- Remittances Daily view and the Units Daily assignment view lay out one card per unit (4 per row from 1200px via the `desk` breakpoint, 2 from 768px, 1 on phones). Each card is one unit of work, so it is a deliberate exception to "Do not put every element in a rounded card". Saved (locked) and blocked cards use the muted background.
+- Remittances Daily view and the Units Daily assignment view lay out one card per unit (`.board-grid`: 4 per row from 1200px via the `desk` breakpoint, 2 from 768px, 1 on phones; see "Compact height" for landscape phones). Each card is one unit of work, so it is a deliberate exception to "Do not put every element in a rounded card". Saved (locked) and blocked cards use the muted background.
 - Mobile is a single-column ledger with horizontal table overflow where a data table requires it. Desktop expands into two-column specimen groups.
 - Keyboard focus is visible with the darker brand-derived focus color.
+
+## Compact height: landscape phones (feature 027)
+
+- Any screen 500px tall or less (a phone turned sideways, or a short desktop window) uses the compact layout, whatever its width. The threshold lives in one place, the `short` variant in `app/globals.css` (and `COMPACT_HEIGHT_PX` in `hooks/use-compact-height.ts`, checked equal by a unit test). Use `short:` in components and `@variant short` in CSS.
+- The 16rem sidebar is replaced by a 4rem icon rail (`--rail-width`). Each icon has an accessible name and a tooltip on hover and focus; the rail's top button opens the full labelled menu (user name, role, Logout) in the same slide-over used on narrow phones.
+- The header is `2.75rem` (`--shell-header-height-short`, equal to the touch target) and shows only the date and time and the theme toggle. It hides while scrolling down and returns on scroll up, at the top of the page, and while it holds keyboard focus.
+- Page padding, section spacing, page-header and form padding shrink one step. Type sizes and the 44px touch target do not change.
+- Dialogs fit `100dvh`, keep the title row in view and scroll their own body; the on-screen keyboard shrinks the layout (`interactive-widget=resizes-content`) and a focus handler centres the field being edited where the browser does not.
+- Forms use `.field-grid` (two columns from 40rem and on short screens; `.field-wide` spans both) or `.field-pair` (two side by side only on short screens). Card pages use `.board-grid`: 1 column on phones, 2 from 768px, 4 from 1200px; on short screens 2 from 740px and 3 from 900px.
+- Native `<select>` lists are drawn by the phone's own picker and are left alone.
 
 ## Never do
 

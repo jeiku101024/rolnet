@@ -89,7 +89,7 @@ export function ReportExportForm({ years }: { years: number[] }) {
     {kind === "weekly" ? <FormField label="Any date in the week" required hint={weekRangeText(date) || undefined}>
       <Input required type="date" value={date} onChange={(event) => setDate(event.target.value)} />
     </FormField> : null}
-    {kind === "monthly" ? <div className="grid gap-4 sm:grid-cols-2">
+    {kind === "monthly" ? <div className="field-grid">
       <FormField label="Month" required><Select value={month} onChange={(event) => setMonth(event.target.value)}>{monthLabels.map((label, index) => <option key={label} value={String(index + 1).padStart(2, "0")}>{label}</option>)}</Select></FormField>
       <FormField label="Year" required><Select value={monthYear} onChange={(event) => setMonthYear(event.target.value)}>{yearOptions}</Select></FormField>
     </div> : null}

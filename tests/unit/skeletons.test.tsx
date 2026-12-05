@@ -54,3 +54,11 @@ describe("page skeletons (feature 025)", () => {
     expect(RegisterLoading()).toBeNull();
   });
 });
+
+// Feature 027 (FR-018): the card skeleton uses the same grid class as the loaded card pages, so landscape columns match and nothing jumps.
+describe("card skeleton grid", () => {
+  it("uses the shared board-grid class", () => {
+    const { container } = render(<DailyBoardSkeleton eyebrow="Operations" title="Remittances" />);
+    expect(container.querySelector(".board-grid")).not.toBeNull();
+  });
+});

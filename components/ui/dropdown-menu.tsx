@@ -14,8 +14,8 @@ function DropdownMenuTrigger(props: MenuPrimitive.Trigger.Props) {
 function DropdownMenuContent({ className, align = "end", sideOffset = 4, ...props }: MenuPrimitive.Popup.Props & Pick<MenuPrimitive.Positioner.Props, "align" | "sideOffset">) {
   return (
     <MenuPrimitive.Portal>
-      <MenuPrimitive.Positioner className="z-50" align={align} sideOffset={sideOffset}>
-        <MenuPrimitive.Popup data-slot="dropdown-menu-content" className={cn("motion-popup motion-popup-origin min-w-44 rounded-md border border-rule bg-surface p-1 text-body-sm text-ink outline-none", className)} {...props} />
+      <MenuPrimitive.Positioner className="z-50" align={align} sideOffset={sideOffset} collisionPadding={8}>
+        <MenuPrimitive.Popup data-slot="dropdown-menu-content" className={cn("motion-popup motion-popup-origin max-h-(--available-height) min-w-44 overflow-y-auto rounded-md border border-rule bg-surface p-1 text-body-sm text-ink outline-none", className)} {...props} />
       </MenuPrimitive.Positioner>
     </MenuPrimitive.Portal>
   );

@@ -13,7 +13,7 @@ function AlertDialogContent({ className, title, description, children, ...props 
       <AlertDialogPrimitive.Backdrop className="motion-backdrop fixed inset-0 z-50 bg-ink/20" />
       <AlertDialogPrimitive.Popup
         data-slot="alert-dialog-content"
-        className={cn("motion-popup fixed inset-x-4 top-1/2 z-50 mx-auto grid max-w-md -translate-y-1/2 gap-4 rounded-md border border-rule bg-surface p-5 text-ink outline-none", className)}
+        className={cn("dialog-panel motion-popup fixed inset-x-4 top-1/2 z-50 mx-auto grid max-h-svh max-w-md -translate-y-1/2 gap-4 overflow-y-auto rounded-md border border-rule bg-surface p-5 text-ink outline-none short:gap-3 short:p-4", className)}
         {...props}
       >
         <AlertDialogPrimitive.Title className="text-section-title font-bold">{title}</AlertDialogPrimitive.Title>

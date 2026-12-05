@@ -13,7 +13,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return <ToastPrimitive.Provider timeout={4000}>
     {children}
     <ToastPrimitive.Portal>
-      <ToastPrimitive.Viewport className="fixed inset-x-4 bottom-4 z-50 mx-auto grid max-w-sm gap-2 md:right-4 md:left-auto md:mx-0">
+      <ToastPrimitive.Viewport className="fixed inset-x-4 bottom-4 z-50 mx-auto grid max-w-sm gap-2 md:right-4 md:left-auto md:mx-0 short:right-4 short:bottom-2 short:left-auto short:mx-0">
         <ToastList />
       </ToastPrimitive.Viewport>
     </ToastPrimitive.Portal>

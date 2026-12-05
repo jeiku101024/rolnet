@@ -6,6 +6,7 @@ import type { SessionProfile } from "@/lib/auth/guards";
 import { getNavigationGroups } from "@/lib/navigation/items";
 import { NavigationItems } from "@/components/navigation/navigation-items";
 import { LogoutButton } from "@/components/navigation/logout-button";
+import { NavigationRail } from "@/components/navigation/navigation-rail";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from "@/components/ui/sidebar";
 
 export function AppSidebar({ profile }: { profile: SessionProfile }) {
@@ -13,12 +14,12 @@ export function AppSidebar({ profile }: { profile: SessionProfile }) {
   const homeHref = groups[0]?.destinations[0]?.href ?? "/";
 
   return (
-    <Sidebar>
-      <SidebarHeader className="justify-center gap-2 pr-14 md:h-(--shell-header-height) md:py-0 md:pr-4">
+    <Sidebar rail={(expand) => <NavigationRail groups={groups} homeHref={homeHref} onExpand={expand} />}>
+      <SidebarHeader className="justify-center gap-2 pr-14 md:h-(--shell-header-height) md:py-0 md:pr-4 short:h-auto short:gap-0 short:py-2">
         <Link aria-label="ROLNET home" className="flex min-h-10 items-center justify-center" href={homeHref}>
           <BrandLogo variant="horizontal" className="logo-horizontal" priority />
         </Link>
-        <p className="text-center text-label font-semibold text-muted">Fleet operations ledger</p>
+        <p className="text-center text-label font-semibold text-muted short:hidden">Fleet operations ledger</p>
       </SidebarHeader>
       <SidebarContent>
         <NavigationItems groups={groups} />

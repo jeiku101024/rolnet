@@ -69,7 +69,7 @@ export function AddDriverDialog({ disabled }: { disabled?: boolean }) {
     <DialogTrigger render={<Button type="button" disabled={disabled} />}><Plus aria-hidden="true" size={16} />Add a driver</DialogTrigger>
     <DialogContent title="Add driver">
       <form noValidate className="grid gap-4" onSubmit={submit}>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="field-grid">
           <FormField label="Full name" required><Input name="fullName" maxLength={160} autoComplete="off" aria-invalid={Boolean(errors.fullName) || undefined} /><FieldError message={errors.fullName} /></FormField>
           <div className="grid min-w-0 gap-2 text-sm font-medium text-ink">
             <span>Role<span aria-hidden="true" className="ml-1 text-danger">*</span></span>
