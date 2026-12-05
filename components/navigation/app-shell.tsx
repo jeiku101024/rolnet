@@ -8,6 +8,7 @@ import type { SessionProfile } from "@/lib/auth/guards";
 import { isApproved } from "@/lib/permissions/roles";
 import { AppSidebar } from "@/components/navigation/app-sidebar";
 import { PublicNav } from "@/components/navigation/public-nav";
+import { HeaderClock } from "@/components/navigation/header-clock";
 import { ThemeToggle } from "@/components/navigation/theme-toggle";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 
@@ -43,7 +44,7 @@ export function AppShell({ children, profile }: { children: ReactNode; profile: 
             <Link aria-label="ROLNET home" className="touch-target inline-flex items-center justify-center md:hidden" href="/">
               <BrandLogo variant="horizontal" className="logo-horizontal" priority />
             </Link>
-            <div className="flex items-center justify-end gap-3"><p className="hidden whitespace-nowrap text-body-sm font-medium text-muted lg:block">Records that move the fleet</p><ThemeToggle /></div>
+            <div className="flex items-center justify-end gap-3"><HeaderClock className="hidden whitespace-nowrap text-body-sm font-medium text-muted md:block" /><ThemeToggle /></div>
           </div>
         </header>
         <main className="flex min-w-0 flex-1 flex-col">{children}</main>
