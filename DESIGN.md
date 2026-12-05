@@ -96,6 +96,7 @@ The yellow brand accent never carries white text. Status colors are deliberately
 - Pop-ups (dialog, alert dialog, sheet, popover, menu, toast) use the `motion-popup` / `motion-backdrop` classes with Base UI's `data-starting-style` and `data-ending-style`. Tooltips fade only (`motion-fade`).
 - Save feedback: the submit button shows a spinner while saving (`SavingLabel`); a successful save tints only the changed row through `markSaved(id)` and the row's `data-record-id`; a failed save plays nothing.
 - The sign-in/register cards slide in a two-panel track; the background is three drifting shapes that pause when the tab is hidden.
+- Segmented controls (`ToggleGroup`) move one yellow indicator with `translate` and `scale` over `--motion-slide` (260 ms); it never slides on first display. Under reduced motion it cross-fades in 100 ms with no travel.
 - `prefers-reduced-motion: reduce` removes movement and looping; only short fades remain.
 
 ## Loading states (feature 025)
