@@ -100,7 +100,7 @@
 ## Phase 6: Polish & Cross-Cutting
 
 - [x] T019 [P] Run `corepack pnpm lint`, `corepack pnpm typecheck` and `corepack pnpm test` (lint and typecheck may show errors from the `.claude/worktrees` copy and stale `.next` types; confirm none are in `app/`, `components/`, `hooks/`, `tests/`)
-- [ ] T020 (spec written; not run: needs demo mode or owner credentials) [P] Run `corepack pnpm test:e2e -- tests/e2e/tab-highlight.spec.ts` at the 360 px `mobile` project and the 027 `landscape` project
+- [x] T020 (passed 10/10 on mobile + landscape-740x360 against demo-mode dev server) [P] Run `corepack pnpm test:e2e -- tests/e2e/tab-highlight.spec.ts` at the 360 px `mobile` project and the 027 `landscape` project
 - [ ] T021 Walk through `specs/028-sliding-tab-highlight/quickstart.md` on the :3000 dev server in light and dark themes (the hidden preview pane does not hydrate; use Playwright or the live dev server)
 - [x] T022 Confirm no `width`, `height`, `left` or `top` transition exists in the new CSS (`grep` `app/globals.css`) and no hex colors or arbitrary sizes in `components/ui/toggle-group.tsx`
 
