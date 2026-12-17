@@ -95,6 +95,7 @@
   --motion-enter: 180ms;
   --motion-exit: 120ms;
   --motion-swap: 320ms;
+  --motion-slide: 260ms;
   --motion-highlight: 900ms;
   --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -368,8 +369,17 @@
 .auth-blob-c { top: 38%; left: 52%; width: 24rem; height: 24rem; background: radial-gradient(closest-side, color-mix(in srgb, var(--token-brand-soft) 90%, transparent), transparent); animation-name: auth-drift-c; animation-duration: 28s; }
 .auth-background[data-paused="true"] .auth-blob { animation-play-state: paused; }
 
+/* Feature 028: one indicator glides behind the selected option of a segmented control (translate and scale only). */
+.seg-indicator, .seg-ghost { position: absolute; left: 0; top: 0; width: var(--seg-base); height: var(--seg-h); border-radius: var(--radius-sm); background: var(--token-brand-soft); transform-origin: left top; translate: var(--seg-x) var(--seg-y); scale: calc(var(--seg-w) / var(--seg-base)) 1; pointer-events: none; }
+.seg-indicator[data-ready="true"] { transition: translate var(--motion-slide) var(--motion-ease-out), scale var(--motion-slide) var(--motion-ease-out); }
+@keyframes seg-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes seg-fade-out { from { opacity: 1; } to { opacity: 0; } }
+
 /* Feature 018: reduced motion removes movement and looping; only short fades remain. */
 @media (prefers-reduced-motion: reduce) {
+  .seg-indicator, .seg-indicator[data-ready="true"] { transition: none; }
+  .seg-indicator[data-swap="true"] { animation: seg-fade-in 100ms linear; }
+  .seg-ghost { animation: seg-fade-out 100ms linear forwards; }
   .auth-blob { animation: none; }
   .auth-track { transition: none; }
   .auth-panel { transition-duration: 100ms; }

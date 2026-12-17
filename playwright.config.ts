@@ -26,7 +26,7 @@ export default defineConfig({
     },
     ...landscapeViewports.map(({ name, width, height }) => ({
       name,
-      testMatch: /landscape-layout\.spec\.ts/,
+      testMatch: /(landscape-layout|tab-highlight)\.spec\.ts/,
       use: { ...devices["iPhone 13"], viewport: { width, height }, screen: { width, height } },
     })),
     {
