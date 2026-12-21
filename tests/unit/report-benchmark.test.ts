@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildReportSheets } from "@/lib/reports/build-report";
 import type { UnitDailyData } from "@/lib/reports/report-layout";
+import { sheetsToPreview } from "@/lib/reports/sheet-preview";
 import { workbookBytes } from "@/lib/reports/xlsx";
 import { readWorkbook } from "@/tests/support/xlsx-read";
 
@@ -37,5 +38,18 @@ describe("100-unit workbook (feature 014, research R4)", () => {
     expect(workbook.sheets[0].name).toBe("All units");
     expect(workbook.sheets[100].name).toBe("rolnet-100");
     expect(workbook.sheets[10].name).toBe("rolnet-10");
+  });
+
+  // Feature 029 (SC-003): the preview converts the same 101 sheets without zipping them, well inside the 5 second target.
+  it("converts the 101 sheets to a preview quickly and keeps their names and order", () => {
+    const { units, daily } = synthetic(100);
+    const sheets = buildReportSheets({ kind: "monthly", key: "2026-10", units, daily, withSummary: true });
+    const started = performance.now();
+    const preview = sheetsToPreview(sheets);
+    const elapsed = performance.now() - started;
+    console.info(`100 units preview conversion: ${elapsed.toFixed(0)} ms`);
+    expect(elapsed).toBeLessThan(2000);
+    expect(preview.map((sheet) => sheet.name)).toEqual(sheets.map((sheet) => sheet.name));
+    expect(preview).toHaveLength(101);
   });
 });
