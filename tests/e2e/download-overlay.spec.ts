@@ -79,3 +79,69 @@ for (const { name, path, button, url, file } of pages) {
     });
   });
 }
+
+
+// Feature 029 (contracts/preview-ui.md): the Preview step on every overlay.
+for (const { name, path, button, url, file } of pages) {
+  test.describe(`report preview: ${name}`, () => {
+    test("offers Preview and Download, shows the report, keeps choices on Back and downloads from the preview", async ({ page }) => {
+      await open(page, path, button);
+      await expect(page.getByRole("button", { name: "Preview" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Download .xlsx" })).toBeVisible();
+      await page.getByRole("button", { name: "Preview" }).click();
+      await expect(page.getByText(/Prepared at/)).toBeVisible();
+      await expect(page.getByText(/not how it will print/)).toBeVisible();
+      await expect(page.getByRole("table")).toBeVisible();
+      await page.getByRole("button", { name: "Back" }).click();
+      await expect(page.getByRole("button", { name: "Preview" })).toBeVisible();
+      await page.getByRole("button", { name: "Preview" }).click();
+      const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download .xlsx" }).click()]);
+      expect(download.suggestedFilename()).toMatch(file);
+    });
+
+    test("shows an error with Retry when the preview request fails, then Retry shows the preview", async ({ page }) => {
+      await open(page, path, button);
+      let calls = 0;
+      await page.route(url, (route) => (calls++ === 0 ? route.abort() : route.continue()));
+      await page.getByRole("button", { name: "Preview" }).click();
+      await expect(page.getByText("Could not reach the server")).toBeVisible();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await page.getByRole("button", { name: "Retry" }).click();
+      await expect(page.getByRole("table")).toBeVisible();
+    });
+
+    test("fits a 360 px screen, scrolls only the table, and Escape returns focus to the button", async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 800 });
+      const trigger = await open(page, path, button);
+      await page.getByRole("button", { name: "Preview" }).click();
+      await expect(page.getByRole("table")).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+      const box = await page.getByRole("dialog").boundingBox();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(360);
+      expect(await page.getByRole("dialog").evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(trigger).toBeFocused();
+    });
+  });
+}
+
+test("the standings preview shows the as-of date and a totals row", async ({ page }) => {
+  await open(page, "/sinking-fund", "Download monthly standings");
+  await page.getByRole("button", { name: "Preview" }).click();
+  await expect(page.getByRole("cell", { name: /as of / })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Total", exact: true })).toBeVisible();
+});
+
+test("the Remittances preview has a sheet picker that switches between the summary and a unit", async ({ page }) => {
+  await open(page, "/remittances", "Download report");
+  await page.getByRole("button", { name: "Preview" }).click();
+  const picker = page.getByLabel("Sheet");
+  await expect(picker).toBeVisible();
+  const names = await picker.locator("option").allTextContents();
+  expect(names[0]).toBe("All units");
+  expect(names.length).toBeGreaterThan(1);
+  await picker.selectOption(names[1]);
+  await expect(page.getByRole("table")).toContainText(names[1]);
+});

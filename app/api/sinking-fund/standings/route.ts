@@ -1,4 +1,4 @@
-import { connection } from "next/server";
+import { connection, NextResponse } from "next/server";
 import { getSessionProfile } from "@/lib/auth/guards";
 import { fleetToday } from "@/lib/dates/fleet-date";
 import { isApproved } from "@/lib/permissions/roles";
@@ -7,7 +7,7 @@ import { jsonError } from "@/lib/reports/http";
 import { monthRange } from "@/lib/reports/periods";
 import { xlsxContentType } from "@/lib/reports/xlsx";
 import { loadStandings } from "@/lib/sinking-fund/queries";
-import { buildStandingsWorkbook, standingsFileName } from "@/lib/sinking-fund/standings-workbook";
+import { buildStandingsSheet, buildStandingsWorkbook, standingsFileName } from "@/lib/sinking-fund/standings-workbook";
 
 // Feature 019 (contracts/sinking-fund-standings.md): the monthly standings Excel file, owner only. As in the
 // distribution download, `connection()` comes first and outside the try so a prerender ends instead of being logged
@@ -22,13 +22,21 @@ export async function GET(request: Request) {
     if (profile.role !== "owner") return jsonError(403, "FORBIDDEN", "Only the owner can download this.");
 
     const today = fleetToday();
-    const month = new URL(request.url).searchParams.get("month");
+    const params = new URL(request.url).searchParams;
+    const month = params.get("month");
+    const view = params.get("view");
+    if (view !== null && view !== "json") return jsonError(400, "INVALID_QUERY", "Choose a valid view.");
     if (!isDownloadableMonth(month, today)) return jsonError(400, "INVALID_QUERY", "Choose a valid month.");
 
     const lastDay = monthRange(month).to;
     const isCurrentMonth = month === today.slice(0, 7);
     const asOf = lastDay < today ? lastDay : today;
-    const bytes = await buildStandingsWorkbook(await loadStandings(asOf), { month, asOf, isCurrentMonth });
+    const standings = await loadStandings(asOf);
+    // Feature 029 (contracts/preview-routes.md): the same sheet the file is made from, as JSON for the Preview step.
+    if (view === "json") {
+      return NextResponse.json({ fileName: standingsFileName(month), preparedAt: new Date().toISOString(), sheets: [buildStandingsSheet(standings, { month, asOf, isCurrentMonth })] }, { headers: { "cache-control": "no-store" } });
+    }
+    const bytes = await buildStandingsWorkbook(standings, { month, asOf, isCurrentMonth });
     return new Response(bytes as BodyInit, {
       headers: {
         "content-type": xlsxContentType,
