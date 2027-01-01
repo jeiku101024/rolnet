@@ -97,6 +97,7 @@ The yellow brand accent never carries white text. Status colors are deliberately
 - Save feedback: the submit button shows a spinner while saving (`SavingLabel`); a successful save tints only the changed row through `markSaved(id)` and the row's `data-record-id`; a failed save plays nothing.
 - The sign-in/register cards slide in a two-panel track; the background is three drifting shapes that pause when the tab is hidden.
 - Segmented controls (`ToggleGroup`) move one yellow indicator with `translate` and `scale` over `--motion-slide` (260 ms); it never slides on first display. Under reduced motion it cross-fades in 100 ms with no travel.
+- Row action buttons (Staff accounts, feature 030): Approve is the filled `success` button, Reject the soft `destructive` one, Deactivate `outline`; each has an icon plus its label. While a change is saving every button of the row uses `aria-disabled` (blocked cursor, dimmed), the pressed one shows `SavingLabel`, and the refreshed row glows through `markSaved`.
 - `prefers-reduced-motion: reduce` removes movement and looping; only short fades remain.
 
 ## Loading states (feature 025)
