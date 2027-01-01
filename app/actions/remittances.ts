@@ -6,6 +6,7 @@ import { requireApprovedSession } from "@/lib/auth/guards";
 import { dailyRemittanceSchema, editDailyRemittanceSchema, paymentSchema, remittanceNotesSchema, remittanceSchema } from "@/lib/validation/remittances";
 import { fleetToday, paymentTimestampFor } from "@/lib/dates/fleet-date";
 import { planPaymentChange } from "@/lib/remittances/payment-plan";
+import { dueFor } from "@/lib/remittances/daily-board";
 import { hasPermission } from "@/lib/permissions/roles";
 import { ActionError } from "@/lib/actions/errors";
 import { run } from "@/lib/actions/run";
@@ -28,7 +29,7 @@ export async function createRemittance(input: unknown) {
     if (existing) return { id: existing.id as string };
     // The database links the unit's assignment for the date and recalculates the due from the
     // disposition; the due here only satisfies the column.
-    const { data, error } = await supabase.from("remittances").insert({ unit_id: value.unitId, driver_id: value.driverId, service_date: value.serviceDate, disposition: value.disposition, amount_due_centavos: value.disposition === "overnight_overtime" ? 30000 : 18000, notes: value.notes || null, idempotency_key: value.idempotencyKey }).select("id").single();
+    const { data, error } = await supabase.from("remittances").insert({ unit_id: value.unitId, driver_id: value.driverId, service_date: value.serviceDate, disposition: value.disposition, amount_due_centavos: dueFor(value.disposition), notes: value.notes || null, idempotency_key: value.idempotencyKey }).select("id").single();
     if (isIdempotencyReplay(error)) {
       const { data: replay } = await supabase.from("remittances").select("id").eq("idempotency_key", value.idempotencyKey).maybeSingle();
       if (replay) return { id: replay.id as string };
@@ -105,12 +106,14 @@ export async function saveDailyRemittance(input: unknown) {
     await requireApprovedSession();
     const value = dailyRemittanceSchema.parse(input);
     if (value.serviceDate > fleetToday()) throw new ActionError("INVALID_DATES", "Remittances can't be recorded for a future date.");
+    // Feature 031: a free day has nothing to remit; the database refuses a payment on it too.
+    if (value.disposition === "free" && (value.paymentCentavos ?? 0) > 0) throw new ActionError("INVALID_INPUT", "A free day has nothing to remit.");
     const supabase = await createSupabaseServerClient();
     let saved = (await supabase.from("remittances").select("id, updated_at").eq("idempotency_key", value.remittanceKey).maybeSingle()).data;
     if (!saved) {
       // The database checks the unit's assignment for the date (feature 010) and sets the due from
       // the disposition; the due here only satisfies the column.
-      const { data, error } = await supabase.from("remittances").insert({ unit_id: value.unitId, driver_id: value.driverId, service_date: value.serviceDate, disposition: value.disposition, amount_due_centavos: value.disposition === "overnight_overtime" ? 30000 : 18000, notes: value.notes || null, idempotency_key: value.remittanceKey }).select("id, updated_at").single();
+      const { data, error } = await supabase.from("remittances").insert({ unit_id: value.unitId, driver_id: value.driverId, service_date: value.serviceDate, disposition: value.disposition, amount_due_centavos: dueFor(value.disposition), notes: value.notes || null, idempotency_key: value.remittanceKey }).select("id, updated_at").single();
       if (isIdempotencyReplay(error)) saved = (await supabase.from("remittances").select("id, updated_at").eq("idempotency_key", value.remittanceKey).maybeSingle()).data;
       else if (error) throw error;
       else saved = data;

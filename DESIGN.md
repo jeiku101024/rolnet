@@ -38,7 +38,7 @@ The first four values are extracted directly from the supplied SVG assets:
 | `--color-rule` | `#D8DEE7` | Thin dividers and table rules | Non-text structural color |
 | `--color-muted` | `#526174` | Supporting copy and metadata | On canvas: 6.16:1; on white: 6.32:1 |
 | `--color-focus` | `#7A4B00` | Focus rings and accessible links on light surfaces | On canvas: 7.22:1; on white: 7.41:1 |
-| `--color-ok` | `#246B4A` | Compliant status | On `#E7F3EC`: 5.62:1; on white: 6.41:1 |
+| `--color-ok` | `#246B4A` | Compliant status; also the Remittances "Free" tag (feature 031: the Primary tag's chip in `--color-ok` on `--color-ok-soft`, no icon) | On `#E7F3EC`: 5.62:1; on white: 6.41:1 |
 | `--color-warn` | `#8A5100` | Expiring-soon status | On `#FFF1D6`: 5.77:1; on white: 6.45:1 |
 | `--color-danger` | `#A33F3B` | Expired or overdue status | On `#FBE9E8`: 5.38:1; on white: 6.30:1 |
 | `--color-info` | `#1F4F7A` | Informational tags (the Remittances "Primary" driver tag) on `--color-info-soft` `#E6EEF7` | On `#E6EEF7`: 7.30:1; on white: 8.54:1 |
@@ -63,7 +63,7 @@ The yellow brand accent never carries white text. Status colors are deliberately
 - Touch targets are at least `44px` high.
 - The base radius is 4px; the control radius is 6px. There are no pill-shaped controls.
 - Shadows are absent except for the focus ring. Separation comes from rules and spacing.
-- Remittances Daily view and the Units Daily assignment view lay out one card per unit (`.board-grid`: 4 per row from 1200px via the `desk` breakpoint, 2 from 768px, 1 on phones; see "Compact height" for landscape phones). Each card is one unit of work, so it is a deliberate exception to "Do not put every element in a rounded card". Saved (locked) and blocked cards use the muted background.
+- Remittances Daily view and the Units Daily assignment view lay out one card per unit (`.board-grid`: 4 per row from 1200px via the `desk` breakpoint, 2 from 768px, 1 on phones; see "Compact height" for landscape phones). Each card is one unit of work, so it is a deliberate exception to "Do not put every element in a rounded card". Saved (locked) and blocked cards use the muted background. A Free day (feature 031) swaps the Rental amount for the green Free tag and blocks Payment received (muted background, disabled, with the helper text "Nothing to remit on a free day."); a saved Free card shows "Nothing owed" where other cards show the balance badge.
 - Mobile is a single-column ledger with horizontal table overflow where a data table requires it. Desktop expands into two-column specimen groups.
 - Keyboard focus is visible with the darker brand-derived focus color.
 

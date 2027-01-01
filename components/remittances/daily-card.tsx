@@ -13,13 +13,14 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { BalanceBadge } from "@/components/remittances/balance-badge";
 import { MoneyText } from "@/components/remittances/money-text";
 import { DriverTag } from "@/components/remittances/driver-tag";
+import { FreeTag } from "@/components/remittances/free-tag";
 import { StatusBadge } from "@/components/ui/feedback";
 import { clientErrorMessage } from "@/components/forms/use-action-form";
 import { formatPesos, parseCentavos } from "@/lib/money/centavos";
 import { formatShortDate } from "@/lib/dates/fleet-date";
 import { remittanceTotals } from "@/lib/remittances/totals";
 import { ALLOWANCE_CENTAVOS, depositFor, exceedsRental, overRentalMessage } from "@/lib/remittances/financials";
-import { dueFor, type DailyCard as Card, type Disposition, type SavedCard } from "@/lib/remittances/daily-board";
+import { dueFor, isFree, type DailyCard as Card, type Disposition, type SavedCard } from "@/lib/remittances/daily-board";
 import { unitStatusLabel } from "@/lib/status/record-status";
 import { unitsDailyHref } from "@/lib/units/view-params";
 import { SavingLabel } from "@/components/forms/form-status";
@@ -90,14 +91,21 @@ function RecordCard({ card, date, isToday, isOwner, onSaved, onDirty, onReload }
   const keys = useRef<{ remittance?: string; payment?: string }>({});
   const key = (name: "remittance" | "payment") => (keys.current[name] ??= newUuid());
 
+  const free = isFree(disposition);
   const due = saved ? saved.dueCentavos : dueFor(disposition);
-  const typed = parseAmount(payment);
+  // Feature 031: a Free day has nothing to remit, so the payment is always 0 and the field is blocked.
+  const typed = free ? 0 : parseAmount(payment);
   // A legacy overpaid record (before feature 009) may keep its saved amount, but not take more.
   const overRental = typed !== null && exceedsRental(typed, due) && !(saved && typed === saved.receivedCentavos);
   const dirty = saved ? editing && (payment !== centavosText(saved.receivedCentavos) || notes !== saved.notes) : disposition !== "returned" || payment !== "" || notes !== "";
   const { key: cardKey } = card;
   useEffect(() => { onDirty(cardKey, dirty); }, [cardKey, dirty, onDirty]);
   useEffect(() => () => onDirty(cardKey, false), [cardKey, onDirty]);
+
+  function chooseDisposition(next: Disposition) {
+    setDisposition(next);
+    if (isFree(next)) { setPayment(""); setError(null); }
+  }
 
   function startEdit() {
     if (!isToday && sessionStorage.getItem(pastEditFlag) !== "1") { setConfirmPast(true); return; }
@@ -114,7 +122,7 @@ function RecordCard({ card, date, isToday, isOwner, onSaved, onDirty, onReload }
 
   async function submit(lowerReason?: string) {
     if (busy.current) return;
-    const amount = parseAmount(payment);
+    const amount = free ? 0 : parseAmount(payment);
     if (amount === null) { setError({ message: amountHint }); return; }
     if (overRental) return;
     if (saved && amount < saved.receivedCentavos && !lowerReason) {
@@ -130,7 +138,7 @@ function RecordCard({ card, date, isToday, isOwner, onSaved, onDirty, onReload }
         const result = await saveDailyRemittance({ unitId: card.unitId, driverId: card.driver.driverId, serviceDate: date, disposition, notes: notes.trim() || undefined, paymentCentavos: amount, remittanceKey: key("remittance"), paymentKey: key("payment") });
         if (!result.ok) { setError({ message: result.message, reload: result.code === "DUPLICATE_REMITTANCE" || result.code === "DUPLICATE_RECORD" }); return; }
         keys.current = {};
-        onSaved({ ...card, kind: "saved", remittanceId: result.data.id, updatedAt: result.data.updatedAt, disposition, dueCentavos: dueFor(disposition), receivedCentavos: result.data.receivedCentavos, allowanceCentavos: ALLOWANCE_CENTAVOS, depositCentavos: result.data.depositCentavos, notes: notes.trim(), notice: result.data.partial ?? undefined });
+        onSaved({ ...card, kind: "saved", remittanceId: result.data.id, updatedAt: result.data.updatedAt, disposition, dueCentavos: dueFor(disposition), receivedCentavos: result.data.receivedCentavos, allowanceCentavos: free ? 0 : ALLOWANCE_CENTAVOS, depositCentavos: result.data.depositCentavos, notes: notes.trim(), notice: result.data.partial ?? undefined });
         markSaved(card.unitId, { created: true });
       } else if (saved) {
         const result = await editDailyRemittance({ remittanceId: saved.remittanceId, expectedUpdatedAt: saved.updatedAt, notes: notes.trim(), targetPaymentCentavos: amount, reason: lowerReason, paymentKey: key("payment") });
@@ -149,7 +157,7 @@ function RecordCard({ card, date, isToday, isOwner, onSaved, onDirty, onReload }
 
   const locked = Boolean(saved) && !editing;
   const totals = saved ? remittanceTotals(saved.dueCentavos, [{ amount_centavos: saved.receivedCentavos }]) : null;
-  const allowance = saved ? saved.allowanceCentavos : ALLOWANCE_CENTAVOS;
+  const allowance = saved ? saved.allowanceCentavos : free ? 0 : ALLOWANCE_CENTAVOS;
   const deposit = locked && saved ? saved.depositCentavos : typed === null || overRental ? null : depositFor(typed, allowance);
 
   return <article data-record-id={card.unitId} className={`${shell} ${locked ? "bg-muted" : "bg-surface"}`} aria-label={card.unitName}>
@@ -167,16 +175,17 @@ function RecordCard({ card, date, isToday, isOwner, onSaved, onDirty, onReload }
       </DropdownMenu> : null}
     </div>
 
-    <p className="flex items-baseline justify-between gap-2"><span className="text-body-sm text-muted">Rental</span><span className="font-data text-page-title font-bold text-ink" aria-live="polite">{formatPesos(due)}</span></p>
+    <p className="flex items-baseline justify-between gap-2"><span className="text-body-sm text-muted">Rental</span><span className="font-data text-page-title font-bold text-ink" aria-live="polite">{free ? <FreeTag /> : formatPesos(due)}</span></p>
 
     <FormField label="Disposition" hint={saved && editing ? `Disposition can't be changed after saving.${isOwner ? " Reverse it on the record's details page to change it." : ""}` : undefined}>
-      <Select value={disposition} disabled={Boolean(saved)} onChange={(event) => setDisposition(event.target.value as Disposition)}>
+      <Select value={disposition} disabled={Boolean(saved)} onChange={(event) => chooseDisposition(event.target.value as Disposition)}>
         <option value="returned">Returned</option>
         <option value="overnight_overtime">Overnight / overtime</option>
+        <option value="free">Free</option>
       </Select>
     </FormField>
-    <FormField label="Payment received (₱)">
-      <Input inputMode="decimal" placeholder="0.00" value={payment} disabled={locked || pending} onChange={(event) => setPayment(event.target.value)} aria-invalid={error?.message === amountHint || (overRental && !locked) || undefined} />
+    <FormField label="Payment received (₱)" hint={free ? "Nothing to remit on a free day." : undefined}>
+      <Input inputMode="decimal" placeholder="0.00" value={payment} disabled={locked || pending || free} className={free ? "bg-muted" : undefined} onChange={(event) => setPayment(event.target.value)} aria-invalid={error?.message === amountHint || (overRental && !locked) || undefined} />
     </FormField>
     <FormField label="Notes">
       <Input placeholder="Add a note" maxLength={1000} value={notes} disabled={locked || pending} onChange={(event) => setNotes(event.target.value)} />
@@ -192,7 +201,7 @@ function RecordCard({ card, date, isToday, isOwner, onSaved, onDirty, onReload }
     {card.notice && locked ? <p role="status" className="text-body-sm text-warn">{card.notice}</p> : null}
 
     {locked && totals ? <div className="flex flex-wrap items-center justify-between gap-2">
-      <BalanceBadge balance={totals.balance} />
+      {saved?.disposition === "free" ? <span className="text-body-sm font-semibold text-muted">Nothing owed</span> : <BalanceBadge balance={totals.balance} />}
       <span className="inline-flex items-center gap-1 text-body-sm font-semibold text-muted"><Lock aria-hidden="true" size={14} />Saved</span>
     </div> : <div className="flex flex-wrap gap-2">
       <Button type="button" className="flex-1" disabled={pending} onClick={() => submit()}>{pending ? <SavingLabel /> : "Save remittance"}</Button>

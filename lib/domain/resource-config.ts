@@ -41,7 +41,7 @@ const fieldRules: Record<string, Record<string, z.ZodType>> = {
   drivers: { full_name: text(1, 160), driver_kind: z.enum(["primary", "backup"]), license_number: text(1, 80), license_expiry_date: iso, phone: text(3, 40), address: note(500), is_active: z.boolean() },
   "mileage-readings": { unit_id: uuid, reading_date: iso, mileage: z.number().int().min(0).max(9_999_999), notes: note(1000) },
   expenses: { unit_id: uuid, category: text(1, 80), custom_category: note(80), expense_date: iso, replaced_date: iso.nullable(), amount_centavos: positiveCentavosSchema, notes: note(1000) },
-  remittances: { unit_id: uuid, driver_id: uuid, service_date: iso, disposition: z.enum(["returned", "overnight_overtime"]), notes: note(1000) },
+  remittances: { unit_id: uuid, driver_id: uuid, service_date: iso, disposition: z.enum(["returned", "overnight_overtime", "free"]), notes: note(1000) },
   "remittance-payments": { remittance_id: uuid, paid_at: z.iso.datetime({ offset: true }), amount_centavos: positiveCentavosSchema, notes: note(500) },
   documents: {
     document_type: z.enum(documentTypes), unit_id: uuid.nullable(), driver_id: uuid.nullable(), document_number: note(120), issued_on: iso.nullable(), expires_on: iso,

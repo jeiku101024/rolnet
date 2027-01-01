@@ -126,6 +126,12 @@ All schema, RLS, Storage policies, triggers, and query functions belong in supab
   the received total; a record saved before the status change still shows. Archived units are hidden
   on every date, but their records stay in List view and reports. The database refuses a new
   remittance without a matching daily assignment (`validate_remittance`).
+- Free disposition (feature 031): a third disposition, Free, for a day the driver has nothing to remit. The database
+  stores rental 0, allowance 0 and deposit 0 (`remittances_free_due_check`: a row is Free exactly when its rental is 0)
+  and refuses any payment against it ("A free day has nothing to remit."). The Daily card shows a green Free tag in place
+  of the rental and blocks Payment received; the List view, details page and dashboard show the tag instead of Paid or
+  Owes. Owner and staff can both choose it, and the owner reverses a wrong one like any record. Reports carry no disposition,
+  so a Free day is a row with the driver and ₱0.00 rental, deposit and allowance.
 - Payments entered from a Daily view card are dated on the card's date (now for today, noon in the
   fleet timezone for a past date), so monthly totals count them on that date. A saved record's
   disposition never changes (the owner reverses it on its details page); raising the payment adds the
