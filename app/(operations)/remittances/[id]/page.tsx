@@ -31,18 +31,18 @@ export default async function RemittanceDetailPage({ params, searchParams }: { p
   const paymentsRequest = parseListPage(query, "payments_");
   const paymentsPage = pageRows(payments, paymentsRequest, (p) => `${paidAtFormat.format(new Date(p.paid_at))} ${formatPesos(p.amount_centavos)} ${p.notes ?? ""}`);
   return <section className="workspace">
-    <PageHeader eyebrow="Remittance detail" title={remittance.service_date} description={`Driver ${driver} · Body ${body} · ${remittance.disposition === "overnight_overtime" ? "Overnight / overtime" : "Returned to garage"}`} />
+    <PageHeader eyebrow="Remittance detail" title={remittance.service_date} description={`Driver ${driver} · Body ${body} · ${remittance.disposition === "overnight_overtime" ? "Overnight / overtime" : remittance.disposition === "free" ? "Free" : "Returned to garage"}`} />
     <p className="mt-2"><Link className="muted-link text-body-sm" href="/remittances">Back to remittances</Link></p>
     <div className="mt-6 workspace-grid">
       <div className="space-y-6 border-t border-rule pt-5">
         <dl className="grid gap-4 sm:grid-cols-2">
           <div><dt className="text-label font-bold uppercase text-muted">Rental</dt><dd className="mt-1 font-data text-page-title font-bold">{formatPesos(remittance.amount_due_centavos)}</dd></div>
           <div><dt className="text-label font-bold uppercase text-muted">Paid</dt><dd className="mt-1 font-data text-page-title font-bold">{formatPesos(totals.paid)}</dd></div>
-          <div><dt className="text-label font-bold uppercase text-muted">Balance</dt><dd className="mt-1"><BalanceBadge balance={totals.balance} /></dd></div>
+          <div><dt className="text-label font-bold uppercase text-muted">Balance</dt><dd className="mt-1"><BalanceBadge balance={totals.balance} free={remittance.disposition === "free"} /></dd></div>
           <div><dt className="text-label font-bold uppercase text-muted">Allowance</dt><dd className="mt-1 font-data font-bold"><MoneyText centavos={Number(remittance.allowance_centavos)} /></dd></div>
           <div><dt className="text-label font-bold uppercase text-muted">Deposit</dt><dd className="mt-1 font-data font-bold"><MoneyText centavos={Number(remittance.deposit_centavos)} /></dd></div>
         </dl>
-        <PaymentForm remittanceId={remittance.id} rentalCentavos={remittance.amount_due_centavos} balanceCentavos={totals.balance} />
+        {remittance.disposition === "free" ? <p className="text-body-sm text-muted">A free day has nothing to remit.</p> : <PaymentForm remittanceId={remittance.id} rentalCentavos={remittance.amount_due_centavos} balanceCentavos={totals.balance} />}
         <RemittanceNotesForm key={remittance.updated_at} remittanceId={remittance.id} notes={remittance.notes} updatedAt={remittance.updated_at} />
         {isOwner ? <ReverseRemittanceForm remittanceId={remittance.id} /> : null}
       </div>

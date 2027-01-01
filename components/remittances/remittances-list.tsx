@@ -50,10 +50,10 @@ export async function RemittancesList({ profile, searchParams, reportButton }: {
   return <DataTable list={list} headers={["Date", "Unit / driver", "Disposition", "Rental", "Paid", "Balance", "Allowance", "Deposit"]} empty={<p className="p-6 text-muted">No remittances recorded yet.</p>}>{result.rows.map((r) => { const totals = remittanceTotals(r.amount_due_centavos, r.remittance_payments); return <tr key={r.id}>
     <td className="font-data"><Link className="muted-link" href={dailyHref(r.service_date)} aria-label={`Open ${formatLongDate(r.service_date)} in Daily view`}>{r.service_date}</Link></td>
     <td><p className="font-semibold">Body {one(r.units)?.body_number ?? "Unknown"}</p><p className="text-body-sm text-muted">{one(r.drivers)?.full_name ?? "Unknown"}</p></td>
-    <td><StatusBadge label={r.disposition === "overnight_overtime" ? "Overnight / overtime" : "Returned"} tone="muted" /></td>
+    <td><StatusBadge label={dispositionLabels[r.disposition] ?? "Returned"} tone="muted" /></td>
     <td className="font-data">{formatPesos(r.amount_due_centavos)}</td>
     <td className="font-data">{formatPesos(totals.paid)}</td>
-    <td><BalanceBadge balance={totals.balance} /></td>
+    <td><BalanceBadge balance={totals.balance} free={r.disposition === "free"} /></td>
     <td className="font-data"><MoneyText centavos={Number(r.allowance_centavos)} /></td>
     <td className="font-data"><MoneyText centavos={Number(r.deposit_centavos)} /></td>
   </tr>; })}</DataTable>;

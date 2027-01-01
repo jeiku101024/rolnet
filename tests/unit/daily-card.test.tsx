@@ -20,7 +20,8 @@ function renderCard(card: CardView, options: { isOwner?: boolean; isToday?: bool
   return { onSaved, onDirty, onReload };
 }
 
-const payment = () => screen.getByLabelText("Payment received (₱)") as HTMLInputElement;
+// A regex, because the Free hint text sits inside the label (feature 031).
+const payment = () => screen.getByLabelText(/^Payment received \(₱\)/) as HTMLInputElement;
 const disposition = () => screen.getByLabelText(/^Disposition/) as HTMLSelectElement;
 const press = async (name: string) => { await act(async () => { fireEvent.click(screen.getByRole("button", { name })); }); };
 
@@ -263,5 +264,59 @@ describe("DailyCard: Rental, Allowance and Deposit (feature 009, User Story 1)",
     fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "checked" } });
     await press("Save remittance");
     expect(mocks.edit).toHaveBeenCalledWith(expect.objectContaining({ targetPaymentCentavos: 20000, notes: "checked" }));
+  });
+});
+
+describe("DailyCard: Free disposition (feature 031)", () => {
+  it("replaces the rental with the Free tag, blocks the payment and zeroes allowance and deposit", () => {
+    renderCard(unrecorded);
+    fireEvent.change(payment(), { target: { value: "50" } });
+    fireEvent.change(disposition(), { target: { value: "free" } });
+    expect(screen.getByText("Free", { selector: "span.status-badge" })).toHaveClass("bg-ok-soft", "text-ok");
+    expect(screen.queryByText("₱180.00")).not.toBeInTheDocument();
+    expect(payment()).toBeDisabled();
+    expect(payment().value).toBe("");
+    expect(screen.getByText("Nothing to remit on a free day.")).toBeInTheDocument();
+    expect(breakdown("Allowance")).toHaveTextContent("₱0.00");
+    expect(breakdown("Deposit")).toHaveTextContent("₱0.00");
+  });
+
+  it("restores the rental, the editable field and the allowance when another disposition is chosen", () => {
+    renderCard(unrecorded);
+    fireEvent.change(disposition(), { target: { value: "free" } });
+    fireEvent.change(disposition(), { target: { value: "returned" } });
+    expect(screen.getByText("₱180.00")).toBeInTheDocument();
+    expect(payment()).not.toBeDisabled();
+    expect(breakdown("Allowance")).toHaveTextContent("₱40.00");
+    expect(screen.queryByText("Nothing to remit on a free day.")).not.toBeInTheDocument();
+  });
+
+  it("saves a Free day with no payment and reports a zero rental, allowance and deposit", async () => {
+    mocks.save.mockResolvedValue({ ok: true, data: { id: saved.remittanceId, updatedAt: saved.updatedAt, receivedCentavos: 0, depositCentavos: 0, partial: null } });
+    const { onSaved } = renderCard(unrecorded);
+    fireEvent.change(disposition(), { target: { value: "free" } });
+    await press("Save remittance");
+    expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({ disposition: "free", paymentCentavos: 0 }));
+    expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ kind: "saved", disposition: "free", dueCentavos: 0, receivedCentavos: 0, allowanceCentavos: 0, depositCentavos: 0 }));
+  });
+
+  it("shows a saved Free card locked with one Free tag, Nothing owed and no Paid or Owes badge", () => {
+    renderCard({ ...saved, disposition: "free", dueCentavos: 0, receivedCentavos: 0, allowanceCentavos: 0, depositCentavos: 0 });
+    expect(screen.getAllByText("Free", { selector: "span.status-badge" })).toHaveLength(1);
+    expect(screen.getByText("Nothing owed")).toBeInTheDocument();
+    expect(screen.queryByText("Paid")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Owes/)).not.toBeInTheDocument();
+    expect(payment()).toBeDisabled();
+    expect(screen.getByText("Saved")).toBeInTheDocument();
+  });
+
+  it("keeps the payment blocked while a saved Free card is edited; only the notes change", async () => {
+    mocks.edit.mockResolvedValue({ ok: true, data: { updatedAt: saved.updatedAt, receivedCentavos: 0, depositCentavos: 0 } });
+    renderCard({ ...saved, disposition: "free", dueCentavos: 0, receivedCentavos: 0, allowanceCentavos: 0, depositCentavos: 0 });
+    await openEdit();
+    expect(payment()).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "holiday" } });
+    await press("Save remittance");
+    expect(mocks.edit).toHaveBeenCalledWith(expect.objectContaining({ targetPaymentCentavos: 0, notes: "holiday" }));
   });
 });

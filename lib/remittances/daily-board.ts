@@ -8,7 +8,7 @@ import { existsOn, isBlocked, statusOn, type StatusChange } from "@/lib/units/st
 // or Retired on the date is blocked and left out of the count and total (FR-046); archived units
 // never appear (FR-048), and units added after the date only show a saved record (FR-011a).
 
-export type Disposition = "returned" | "overnight_overtime";
+export type Disposition = "returned" | "overnight_overtime" | "free";
 export type DriverRole = "primary" | "backup";
 
 export interface DriverOnCard { driverId: string; name: string; role: DriverRole }
@@ -43,8 +43,13 @@ export interface DailyBoard {
 
 const byName = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 
+/** Feature 031: a Free day has no rental, no payment, no allowance and no deposit. */
+export function isFree(disposition: Disposition) {
+  return disposition === "free";
+}
+
 export function dueFor(disposition: Disposition) {
-  return disposition === "overnight_overtime" ? 30000 : 18000;
+  return disposition === "free" ? 0 : disposition === "overnight_overtime" ? 30000 : 18000;
 }
 
 /** Cards that count toward "N of M recorded": saved, unrecorded, and units waiting for a driver. */

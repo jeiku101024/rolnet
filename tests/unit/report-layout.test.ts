@@ -95,6 +95,15 @@ describe("monthly unit sheet (spec Section 6)", () => {
     expect(value(two, "C10")).toBe(480);
   });
 
+  it("writes a Free day (feature 031) as a row with the driver and zero rental, deposit and allowance, adding nothing to the totals", () => {
+    const free = monthlyUnitSheet("u", "u", daily([remittance("2026-10-01"), remittance("2026-10-02", 0, 0, "Pedro Santos")]), "2026-10").sheet;
+    expect([value(free, "B5"), value(free, "B6")]).toEqual(["Juan Dela Cruz", "Pedro Santos"]);
+    expect([value(free, "C6"), value(free, "D6"), value(free, "E6")]).toEqual([0, 0, 0]);
+    expect(value(free, "A9")).toBe("Week 1 Subtotal  ·  Oct 1–4");
+    expect(value(free, "C9")).toBe(180);
+    expect(value(free, "E9")).toBe(40);
+  });
+
   it("gives a month that starts on a Sunday six blocks, the first being one day", () => {
     const november = monthlyUnitSheet("u", "u", daily([remittance("2026-11-01")]), "2026-11").sheet;
     expect(value(november, "A1")).toBe("November 2026");

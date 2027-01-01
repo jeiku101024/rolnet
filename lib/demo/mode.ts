@@ -137,10 +137,12 @@ export const demoExpenses: DemoExpense[] = [
 export const demoRemittances = Array.from({ length: 30 }, (_, index) => {
   const unit = demoUnits[index % 3];
   const driver = demoDrivers[index % 4];
-  const due = index % 5 === 0 ? 30000 : 18000;
+  // Feature 031: one Free day (rental, allowance and deposit 0, no payment).
+  const free = index === 12;
+  const due = free ? 0 : index % 5 === 0 ? 30000 : 18000;
   // Feature 009: one unpaid record (deposit −₱40.00) for the List view and reports.
   const paid = index === 22 ? 0 : index % 7 === 3 ? due - 8000 : due;
-  return { id: index === 0 ? "00000000-0000-4000-8000-000000000051" : demoId(5, index + 1), service_date: addDays(today, -index), disposition: due === 30000 ? "overnight_overtime" : "returned", amount_due_centavos: due, notes: "", updated_at: `${addDays(today, -index)}T08:00:00Z`, units: [{ body_number: unit.body_number }], drivers: [{ full_name: driver.full_name }], allowance_centavos: 4000, deposit_centavos: paid - 4000, remittance_payments: paid ? [{ amount_centavos: paid }] : [], unit_id: unit.id, driver_id: driver.id };
+  return { id: index === 0 ? "00000000-0000-4000-8000-000000000051" : demoId(5, index + 1), service_date: addDays(today, -index), disposition: free ? "free" : due === 30000 ? "overnight_overtime" : "returned", amount_due_centavos: due, notes: "", updated_at: `${addDays(today, -index)}T08:00:00Z`, units: [{ body_number: unit.body_number }], drivers: [{ full_name: driver.full_name }], allowance_centavos: free ? 0 : 4000, deposit_centavos: paid - (free ? 0 : 4000), remittance_payments: paid ? [{ amount_centavos: paid }] : [], unit_id: unit.id, driver_id: driver.id };
 });
 
 // Feature 013: current versions (the shape the dashboard and profile pages read). ROLNET-11 has no

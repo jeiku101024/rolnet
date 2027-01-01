@@ -24,6 +24,12 @@ describe("buildDailyBoard (feature 008, updated by feature 010)", () => {
     expect(board.cards[0]).toMatchObject({ kind: "saved", receivedCentavos: 10000, allowanceCentavos: 4000, depositCentavos: 6000 });
   });
 
+  it("shows a saved Free record with a rental of 0, counts it as recorded and adds nothing received (feature 031)", () => {
+    const board = build({ units: [unit("u1", "ROLNET-1")], remittances: [remittance("u1", { disposition: "free", amount_due_centavos: 0, allowance_centavos: 0, deposit_centavos: 0, payments: [] })] });
+    expect(board.cards[0]).toMatchObject({ kind: "saved", disposition: "free", dueCentavos: 0, receivedCentavos: 0, allowanceCentavos: 0, depositCentavos: 0 });
+    expect(board).toMatchObject({ recorded: 1, countable: 1, receivedCentavos: 0 });
+  });
+
   it("takes an unrecorded card's driver and role from the day's assignment (FR-043)", () => {
     const board = build({ units: [unit("u1", "ROLNET-1"), unit("u2", "ROLNET-2")], assignments: [assigned("u1", "Juan"), assigned("u2", "Pedro", "backup")] });
     expect(board.cards[0]).toMatchObject({ kind: "unrecorded", driver: { driverId: "d-u1", name: "Juan", role: "primary" } });

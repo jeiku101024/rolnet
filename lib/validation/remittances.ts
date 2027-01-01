@@ -7,7 +7,7 @@ export const remittanceSchema = z.object({
   unitId: z.string().uuid(),
   driverId: z.string().uuid(),
   serviceDate: isoDateSchema,
-  disposition: z.enum(["returned", "overnight_overtime"]),
+  disposition: z.enum(["returned", "overnight_overtime", "free"]),
   notes: z.string().max(1000).optional(),
   idempotencyKey: z.string().uuid(),
 });
@@ -33,7 +33,7 @@ export const dailyRemittanceSchema = z.object({
   unitId: z.string().uuid(),
   driverId: z.string().uuid(),
   serviceDate: isoDate,
-  disposition: z.enum(["returned", "overnight_overtime"]),
+  disposition: z.enum(["returned", "overnight_overtime", "free"]),
   notes: z.string().max(1000).optional(),
   paymentCentavos: centavosSchema.optional(),
   remittanceKey: z.string().uuid(),
