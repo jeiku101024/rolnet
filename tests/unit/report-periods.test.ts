@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { days, defaultPeriods, excelSerial, monthRange, monthTitle, monthWeeks, rangeLabel, validatePeriod, weekOfMonth, weekRange, weekRangeText, weekTitle, yearRange } from "@/lib/reports/periods";
+import { days, defaultPeriods, excelSerial, fromExcelSerial, monthRange, monthTitle, monthWeeks, rangeLabel, validatePeriod, weekOfMonth, weekRange, weekRangeText, weekTitle, yearRange } from "@/lib/reports/periods";
 
 describe("report periods (feature 009, research R6)", () => {
   it("finds Monday to Sunday of a week, across months and years", () => {
@@ -69,6 +69,8 @@ describe("report period texts and Excel dates (feature 014, research R9)", () =>
   it("turns a calendar date into Excel's date serial", () => {
     expect(excelSerial("2026-10-01")).toBe(46296);
     expect(excelSerial("1900-03-01")).toBe(61);
+    // feature 029: the inverse, around month ends, a leap day and a year boundary
+    for (const date of ["2026-10-01", "2026-12-31", "2027-01-01", "2028-02-29", "2026-02-28", "1900-03-01"]) expect(fromExcelSerial(excelSerial(date))).toBe(date);
     expect(excelSerial("2026-01-01") + 31).toBe(excelSerial("2026-02-01"));
   });
 

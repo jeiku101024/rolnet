@@ -1,5 +1,6 @@
 "use client";
 
+import { DistributionPreview } from "@/components/reports/distribution-preview";
 import { useEffect, useState } from "react";
 import { Download } from "lucide-react";
 import { getDistributionDetails } from "@/app/actions/sinking-fund";
@@ -79,6 +80,7 @@ export function DistributionDetailsDialog({ distribution, onVoid, open, onOpenCh
 
       <div className="flex flex-wrap justify-end gap-2">
         {!distribution.voided_at ? <Button type="button" variant="outline" onClick={() => onVoid(distribution)}>Void distribution</Button> : null}
+        <DistributionPreview distributionId={distribution.id} />
         <a className="touch-target inline-flex items-center gap-2 rounded-md bg-brand px-4 text-body-sm font-semibold text-surface hover:bg-brand-dark"
           href={`/api/sinking-fund/distributions/${distribution.id}/xlsx`} download>
           <Download aria-hidden="true" size={16} />Download year-end distribution (Excel)

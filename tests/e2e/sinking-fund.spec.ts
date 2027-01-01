@@ -284,6 +284,27 @@ test.describe("Distribution and year-end close (feature 016)", () => {
     expect((await response.body()).subarray(0, 2).toString()).toBe("PK");
   });
 
+  // Feature 029: the year-end distribution gets the same Preview step before its Excel download.
+  test("a distribution can be previewed before downloading and the preview matches the table in the dialog", async ({ page }) => {
+    await open(page);
+    await page.getByRole("button", { name: "View history" }).click();
+    await page.getByRole("dialog", { name: "Distribution history" }).getByTestId("sf-dist-history-item").nth(1).click();
+    const details = page.getByRole("dialog", { name: /^Distribution 20\d\d$/ });
+    await expect(details.getByTestId("sf-dist-row")).toHaveCount(3);
+    await details.getByRole("button", { name: "Preview" }).click();
+    const preview = page.getByRole("dialog", { name: "Year-end distribution preview" });
+    await expect(preview.getByText(/Prepared at/)).toBeVisible();
+    const table = preview.getByRole("table");
+    await expect(table).toContainText("Dino Lim");
+    await expect(table).toContainText("Felix Tan");
+    await expect(table).toContainText("Hugo Dela Cruz");
+    await expect(table.getByRole("cell", { name: "Total", exact: true })).toBeVisible();
+    await expect(preview.getByRole("link", { name: "Download .xlsx" })).toHaveAttribute("href", /\/api\/sinking-fund\/distributions\/[0-9a-f-]{36}\/xlsx$/);
+    await preview.getByRole("button", { name: "Close", exact: true }).first().click();
+    await expect(page.getByRole("dialog", { name: "Year-end distribution preview" })).toHaveCount(0);
+    await expect(details).toBeVisible();
+  });
+
   test("an older equal-share distribution shows its shares and says the ended totals were not recorded", async ({ page }) => {
     await open(page);
     await page.getByRole("button", { name: "View history" }).click();

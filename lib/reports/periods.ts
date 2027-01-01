@@ -113,6 +113,11 @@ export function excelSerial(date: string) {
   return Date.UTC(year, month - 1, day) / 86400000 + 25569;
 }
 
+/** The inverse of excelSerial: "2026-11-03" for the serial of that day (feature 029, report preview). */
+export function fromExcelSerial(serial: number) {
+  return new Date(Math.round((serial - 25569) * 86400000)).toISOString().slice(0, 10);
+}
+
 /** "October 2026" for "2026-10". */
 export function monthTitle(month: string) {
   return `${monthNames[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;

@@ -157,6 +157,13 @@ All schema, RLS, Storage policies, triggers, and query functions belong in supab
   `rolnet-expenses-YYYY-MM.xlsx`, one sheet per unit, from `GET /api/expenses/month?month=YYYY-MM` (JSON; the browser
   builds the workbook). The year-end distribution download keeps its own button in the distribution details.
   New workbooks print on A4 with Narrow margins, one page wide (standings portrait, expenses landscape).
+- Report preview (feature 029): every download card and the distribution details offer **Preview** before the file. The preview
+  renders the same `SheetModel`s the .xlsx writer reads (`lib/reports/sheet-preview.ts`, `components/reports/report-preview.tsx`),
+  formatted by each cell's number format, so it cannot disagree with the file. Remittances and Expenses reuse their JSON routes and
+  build the sheets in the browser; the two server-built downloads accept `?view=json`
+  (`/api/sinking-fund/standings?month=YYYY-MM&view=json`, `/api/sinking-fund/distributions/{id}/xlsx?view=json`) and return
+  `{ fileName, preparedAt, sheets }` behind the same owner-only check. A preview writes and records nothing; Download from the
+  preview rebuilds the file from the latest data. It shows contents, not the printed layout.
 - Business rows have timestamps, actor IDs, and soft deletion.
 - Driver profile license expiry must match the current license document. Uploading, renewing,
   reverting, restoring or bringing back a license sets the profile date in the same transaction

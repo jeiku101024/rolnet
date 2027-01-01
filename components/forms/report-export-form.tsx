@@ -1,15 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { defaultPeriods, monthLabels, weekRangeText, type ReportKind } from "@/lib/reports/periods";
 import type { UnitChoice } from "@/lib/reports/units-response";
 import type { ReportPayload } from "@/lib/reports/report-payload";
-import { Button } from "@/components/ui/button";
-import { FormPanel } from "@/components/ui/form-panel";
 import { FormField, Input, Select } from "@/components/ui/form-field";
 import { SegmentedToggle } from "@/components/ui/segmented-toggle";
-import { FormFooter } from "@/components/forms/form-status";
-import { useActionForm } from "@/components/forms/use-action-form";
+import { DownloadCard } from "@/components/reports/download-card";
+import type { PreviewLoadResult } from "@/lib/reports/sheet-preview";
 
 const kinds: { value: ReportKind; label: string }[] = [{ value: "weekly", label: "Weekly" }, { value: "monthly", label: "Monthly" }, { value: "yearly", label: "Yearly" }];
 
@@ -32,8 +30,6 @@ export function ReportExportForm({ years }: { years: number[] }) {
   const [scope, setScope] = useState<Scope>("all");
   const [unitId, setUnitId] = useState("");
   const [loaded, setLoaded] = useState<LoadedUnits | null>(null);
-  const formRef = useRef<HTMLFormElement>(null);
-  const { pending, status, submit } = useActionForm();
 
   // The period as a query string piece. It is empty until the period is complete.
   const period = kind === "weekly" ? (date ? `date=${date}` : "") : kind === "monthly" ? `month=${monthYear}-${month}` : `year=${year}`;
@@ -55,7 +51,8 @@ export function ReportExportForm({ years }: { years: number[] }) {
   const chosenUnit = ready?.units.some((unit) => unit.id === unitId) ? unitId : "";
   const yearOptions = years.map((value) => <option key={value} value={value}>{value}</option>);
 
-  return <FormPanel ref={formRef} className="space-y-5" onSubmit={submit(async () => {
+  /** Checks the choices and fetches the report's data; the download and the preview both start here (feature 029, FR-013). */
+  async function loadPayload(): Promise<{ ok: true; payload: ReportPayload } | { ok: false; message: string }> {
     if (!period) return { ok: false, message: "Choose a date in the week to report." };
     if (scope === "unit" && !chosenUnit) return { ok: false, message: "Choose the unit to report on." };
     const query = new URLSearchParams(period);
@@ -67,7 +64,13 @@ export function ReportExportForm({ years }: { years: number[] }) {
       const body = await response.json().catch(() => null) as { error?: { message?: string } } | null;
       return { ok: false, message: body?.error?.message ?? "The report could not be created. Try again." };
     }
-    const payload = await response.json() as ReportPayload;
+    return { ok: true, payload: await response.json() as ReportPayload };
+  }
+
+  async function download() {
+    const loaded = await loadPayload();
+    if (!loaded.ok) return loaded;
+    const { payload } = loaded;
     // Loaded on first use so the Reports page itself stays light.
     const { buildPayloadWorkbook, xlsxContentType } = await import("@/lib/reports/report-payload");
     const bytes = await buildPayloadWorkbook(payload);
@@ -76,8 +79,18 @@ export function ReportExportForm({ years }: { years: number[] }) {
     link.download = payload.fileName;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    return { ok: true, message: `Report downloaded: ${payload.fileName}.`, keepValues: true };
-  })}>
+    return { ok: true as const, message: `Report downloaded: ${payload.fileName}.`, keepValues: true };
+  }
+
+  /** The same data as the download, shown on screen: no workbook bytes are made (feature 029, FR-007). */
+  async function preview(): Promise<PreviewLoadResult> {
+    const loaded = await loadPayload();
+    if (!loaded.ok) return loaded;
+    const [{ buildReportSheets }, { fromPayload }, { sheetsToPreview }] = await Promise.all([import("@/lib/reports/build-report"), import("@/lib/reports/report-payload"), import("@/lib/reports/sheet-preview")]);
+    return { ok: true, preview: { fileName: loaded.payload.fileName, preparedAt: new Date().toISOString(), sheets: sheetsToPreview(buildReportSheets(fromPayload(loaded.payload))) } };
+  }
+
+  return <DownloadCard onDownload={download} loadPreview={preview}>
     <div className="hidden space-y-2 sm:block">
       <p className="text-body-sm font-semibold text-ink">Report</p>
       <SegmentedToggle label="Report" value={kind} options={kinds} onChange={setKind} />
@@ -102,7 +115,5 @@ export function ReportExportForm({ years }: { years: number[] }) {
         {ready?.units.map((unit) => <option key={unit.id} value={unit.id}>{unit.label}</option>)}
       </Select>
     </FormField> : null}
-    <FormFooter pending={pending} status={status} label="Download .xlsx" pendingLabel="Creating report…" />
-    {status?.kind === "error" && !pending ? <Button type="button" variant="outline" onClick={() => formRef.current?.requestSubmit()}>Retry</Button> : null}
-  </FormPanel>;
+  </DownloadCard>;
 }

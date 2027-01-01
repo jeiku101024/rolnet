@@ -6,6 +6,7 @@ import { DownloadCard } from "@/components/reports/download-card";
 import { failureMessage, saveFile } from "@/components/reports/use-download";
 import type { ExpensesMonthPayload } from "@/lib/expenses/month-data";
 import { currentMonthDefaults, monthChoices } from "@/lib/reports/download-years";
+import type { PreviewLoadResult } from "@/lib/reports/sheet-preview";
 
 /**
  * Feature 019 (contracts/expenses-month.md): the monthly Expenses download. Month and Year, defaulting to the current
@@ -18,10 +19,24 @@ export function ExpensesDownloadForm({ years }: { years: number[] }) {
   const months = monthChoices(Number(year));
   const chosenMonth = months.some((choice) => choice.value === month) ? month : months.at(-1)!.value;
 
-  return <DownloadCard onDownload={async () => {
+  async function loadPayload(): Promise<{ ok: true; payload: ExpensesMonthPayload } | { ok: false; message: string }> {
     const response = await fetch(`/api/expenses/month?month=${year}-${chosenMonth}`);
     if (!response.ok) return { ok: false, message: await failureMessage(response) };
-    const payload = await response.json() as ExpensesMonthPayload;
+    return { ok: true, payload: await response.json() as ExpensesMonthPayload };
+  }
+
+  /** The same sheets the download builds, shown on screen (feature 029). */
+  async function preview(): Promise<PreviewLoadResult> {
+    const loaded = await loadPayload();
+    if (!loaded.ok) return loaded;
+    const [{ buildExpensesSheets }, { sheetsToPreview }] = await Promise.all([import("@/lib/expenses/month-workbook"), import("@/lib/reports/sheet-preview")]);
+    return { ok: true, preview: { fileName: loaded.payload.fileName, preparedAt: new Date().toISOString(), sheets: sheetsToPreview(buildExpensesSheets(loaded.payload)) } };
+  }
+
+  return <DownloadCard loadPreview={preview} onDownload={async () => {
+    const loaded = await loadPayload();
+    if (!loaded.ok) return loaded;
+    const { payload } = loaded;
     const { buildExpensesWorkbook } = await import("@/lib/expenses/month-workbook");
     saveFile(await buildExpensesWorkbook(payload), payload.fileName);
     return { ok: true, message: `Report downloaded: ${payload.fileName}.`, keepValues: true };

@@ -1,9 +1,9 @@
-import { connection } from "next/server";
+import { connection, NextResponse } from "next/server";
 import { getSessionProfile } from "@/lib/auth/guards";
 import { isApproved } from "@/lib/permissions/roles";
 import { jsonError } from "@/lib/reports/http";
 import { xlsxContentType } from "@/lib/reports/xlsx";
-import { buildDistributionWorkbook, distributionFileName } from "@/lib/sinking-fund/distribution-workbook";
+import { buildDistributionSheet, buildDistributionWorkbook, distributionFileName } from "@/lib/sinking-fund/distribution-workbook";
 import { loadDistributionDetail } from "@/lib/sinking-fund/queries";
 
 // Feature 016 (contracts/server-actions-and-routes.md): the Excel file of one distribution, owner only. Notes from
@@ -14,7 +14,7 @@ import { loadDistributionDetail } from "@/lib/sinking-fund/queries";
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   await connection();
   try {
     const profile = await getSessionProfile();
@@ -22,11 +22,17 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     if (!isApproved(profile.accountStatus)) return jsonError(403, "ACCOUNT_NOT_APPROVED", "Your account is not approved yet.");
     if (profile.role !== "owner") return jsonError(403, "FORBIDDEN", "Only the owner can download this.");
 
+    const view = new URL(request.url).searchParams.get("view");
+    if (view !== null && view !== "json") return jsonError(400, "INVALID_QUERY", "Choose a valid view.");
     const { id } = await params;
     if (!uuidPattern.test(id)) return jsonError(400, "INVALID_QUERY", "This distribution link is not valid.");
     const detail = await loadDistributionDetail(id);
     if (!detail) return jsonError(404, "NOT_FOUND", "This distribution was not found.");
 
+    // Feature 029 (contracts/preview-routes.md): the same sheet the file is made from, as JSON for the Preview step.
+    if (view === "json") {
+      return NextResponse.json({ fileName: distributionFileName(detail.distribution), preparedAt: new Date().toISOString(), sheets: [buildDistributionSheet(detail)] }, { headers: { "cache-control": "no-store" } });
+    }
     const bytes = await buildDistributionWorkbook(detail);
     return new Response(bytes as BodyInit, {
       headers: {
