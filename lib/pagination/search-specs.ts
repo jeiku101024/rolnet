@@ -10,7 +10,7 @@ import { expenseCategoryLabels } from "@/lib/expenses/categories";
 
 export const unitStatusLabels: Record<string, string> = { active: "Active", in_repair: "In repair", retired: "Retired" };
 export const driverKindLabels: Record<string, string> = { primary: "Primary", backup: "Backup (extrador)" };
-export const dispositionLabels: Record<string, string> = { returned: "Returned", overnight_overtime: "Overnight / overtime" };
+export const dispositionLabels: Record<string, string> = { returned: "Returned", overnight_overtime: "Overnight / overtime", free: "Free" };
 export const auditActionLabels: Record<string, string> = { insert: "Created", update: "Updated", soft_delete: "Archived", restore: "Restored", reverse: "Reversed" };
 export const accountStatusLabels: Record<string, string> = { pending: "Pending", approved: "Approved", rejected: "Rejected", deactivated: "Deactivated" };
 

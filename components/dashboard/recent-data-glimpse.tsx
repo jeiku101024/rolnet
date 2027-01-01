@@ -4,6 +4,7 @@ import { formatPesos } from "@/lib/money/centavos";
 import { documentTypeLabels } from "@/lib/validation/documents";
 import { dispositionLabels } from "@/lib/pagination/search-specs";
 import { StatusBadge } from "@/components/ui/feedback";
+import { FreeTag } from "@/components/remittances/free-tag";
 import { Card, CardHeader, CardTitle, CardAction, CardContent } from "@/components/ui/card";
 import { PanelRow } from "@/components/dashboard/dashboard-panel";
 import type { RecentKind } from "@/lib/dashboard/queries";
@@ -26,7 +27,7 @@ function Row({ kind, item }: { kind: RecentKind; item: Item }) {
   if (kind === "remittances") {
     const due = Number(item.amount_due_centavos ?? 0);
     const balance = due - paidOf(item);
-    return <PanelRow href={`/remittances/${text(item.id)}`} title={<span className="font-data">{text(item.service_date)} · Body {nested(item, "units", "body_number")}</span>} detail={`${nested(item, "drivers", "full_name")}, ${dispositionLabels[text(item.disposition)] ?? text(item.disposition)}`} aside={<><p className="font-data text-data">{formatPesos(due)}</p>{balance > 0 ? <StatusBadge label={`${formatPesos(balance)} unpaid`} tone="warning" /> : <StatusBadge label="Paid" tone="success" />}</>} />;
+    return <PanelRow href={`/remittances/${text(item.id)}`} title={<span className="font-data">{text(item.service_date)} · Body {nested(item, "units", "body_number")}</span>} detail={`${nested(item, "drivers", "full_name")}, ${dispositionLabels[text(item.disposition)] ?? text(item.disposition)}`} aside={<><p className="font-data text-data">{formatPesos(due)}</p>{text(item.disposition) === "free" ? <FreeTag /> : balance > 0 ? <StatusBadge label={`${formatPesos(balance)} unpaid`} tone="warning" /> : <StatusBadge label="Paid" tone="success" />}</>} />;
   }
   if (kind === "expenses") return <PanelRow title={categoryText({ category: text(item.category) as ExpenseCategory, custom_category: typeof item.custom_category === "string" ? item.custom_category : null })} detail={<span className="font-data">{text(item.expense_date)} · Body {nested(item, "units", "body_number")}</span>} aside={<><p className="font-data text-data">{formatPesos(Number(item.amount_centavos ?? 0))}</p><StatusBadge label={item.receipt_object_path ? "Receipt attached" : "Receipt missing"} tone={item.receipt_object_path ? "success" : "warning"} /></>} />;
   return <PanelRow href={`/documents/${text(item.id)}`} title={documentTypeLabels[text(item.document_type)] ?? text(item.document_type)} detail={`${text(item.holderLabel, "")} · expires ${text(item.expires_on)}`} />;
