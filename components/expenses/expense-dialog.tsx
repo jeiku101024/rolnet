@@ -28,7 +28,7 @@ export type EditableExpense = {
   notes: string | null;
   updated_at: string;
   receipt_object_path: string | null;
-  units: { body_number: string; plate_number: string } | null;
+  units: { name: string; body_number: string; plate_number: string } | null;
 };
 
 type Mode = { kind: "add" } | { kind: "edit"; expense: EditableExpense };

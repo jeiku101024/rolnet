@@ -6,6 +6,7 @@ import { formatPesos } from "@/lib/money/centavos";
 import { formatShortDate } from "@/lib/dates/fleet-date";
 import { demoExpenses, demoMode, demoUnits } from "@/lib/demo/mode";
 import { categoryText, type ExpenseCategory } from "@/lib/expenses/categories";
+import { unitShortLabel } from "@/lib/expenses/unit-label";
 import { loadExpenseTotal, sumAmounts, type AmountQuery } from "@/lib/expenses/list-total";
 import { DataTable } from "@/components/ui/data-table";
 import { PageHeader } from "@/components/ui/page-header";
@@ -42,12 +43,12 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
   const request = parseListPage(params);
   const supabase = demoMode ? null : await createSupabaseServerClient();
   const { data: units } = supabase
-    ? await supabase.from("units").select("id, body_number, plate_number, archived").is("deleted_at", null).order("body_number")
+    ? await supabase.from("units").select("id, name, body_number, plate_number, archived").is("deleted_at", null).order("body_number")
     : { data: demoUnits };
-  const allUnits = (units ?? []) as { id: string; body_number: string; plate_number: string; archived: boolean }[];
-  const activeUnits = allUnits.filter((unit) => !unit.archived).map(({ id, body_number, plate_number }) => ({ id, body_number, plate_number }));
+  const allUnits = (units ?? []) as { id: string; name: string; body_number: string; plate_number: string; archived: boolean }[];
+  const activeUnits = allUnits.filter((unit) => !unit.archived).map(({ id, name, body_number, plate_number }) => ({ id, name, body_number, plate_number }));
   // Filters: every unit (archived ones keep their history), the fixed categories, dates, receipt, review.
-  const controls = parseControls(params, prepareSpec(listControlSpecs.expenses, { options: { unit: allUnits.map((unit) => ({ value: unit.id, label: `Body ${unit.body_number}` })) } }));
+  const controls = parseControls(params, prepareSpec(listControlSpecs.expenses, { options: { unit: allUnits.map((unit) => ({ value: unit.id, label: unitShortLabel(unit) })) } }));
 
   let result: { rows: ExpenseRow[]; page: number; lastPage: number; total: number; rangeLabel: string };
   let totalCentavos: number;
@@ -61,7 +62,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
     });
     totalCentavos = await loadExpenseTotal(() => supabase.from("expenses").select("amount_centavos") as unknown as AmountQuery, controls, searchFilter, result.total);
   } else {
-    const textOf = (expense: (typeof demoExpenses)[number]) => `${expense.expense_date} ${categoryText(expense)} ${one(expense.units)?.body_number} ${expense.notes}`;
+    const textOf = (expense: (typeof demoExpenses)[number]) => `${expense.expense_date} ${categoryText(expense)} ${one(expense.units)?.name} ${one(expense.units)?.body_number} ${expense.notes}`;
     const needle = request.q.toLowerCase();
     const matching = controlRows(demoExpenses, controls).filter((expense) => !needle || textOf(expense).toLowerCase().includes(needle));
     result = pageRows(matching, { ...request, q: "" }, textOf) as typeof result;
@@ -89,10 +90,13 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
         empty={filtered ? undefined : <EmptyState title="No expenses recorded yet." description="Add the first expense to start tracking unit costs." action={<AddExpenseDialog units={activeUnits} />} />}>
         {expenses.map((expense) => {
           const unit = one(expense.units);
-          const editable: EditableExpense = { ...expense, units: unit ? { body_number: unit.body_number, plate_number: unit.plate_number } : null };
+          const editable: EditableExpense = { ...expense, units: unit ? { name: unit.name, body_number: unit.body_number, plate_number: unit.plate_number } : null };
           return <tr key={expense.id} data-record-id={expense.id}>
             <td className="font-data whitespace-nowrap">{formatShortDate(expense.expense_date)}</td>
-            <td className="whitespace-nowrap">{unit ? (isOwner ? <Link className="muted-link font-semibold" href={`/units/${expense.unit_id}`}>Body {unit.body_number}</Link> : <span className="font-semibold">Body {unit.body_number}</span>) : "Unit"}</td>
+            <td>{unit ? <>
+              {isOwner ? <Link className="muted-link font-semibold" href={`/units/${expense.unit_id}`}>{unit.name}</Link> : <span className="font-semibold">{unit.name}</span>}
+              <span className="block text-body-sm text-muted">Body {unit.body_number}</span>
+            </> : "Unit"}</td>
             <td><CategoryCell expense={expense} /></td>
             <td className="text-right font-data whitespace-nowrap">{formatPesos(expense.amount_centavos)}</td>
             <td className="whitespace-nowrap"><LastReplacedCell category={expense.category} replacedDate={expense.replaced_date} /></td>

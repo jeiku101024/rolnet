@@ -1,5 +1,6 @@
 "use client";
 
+import { unitShortLabel } from "@/lib/expenses/unit-label";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { deleteExpense } from "@/app/actions/expenses";
@@ -42,7 +43,7 @@ export function DeleteExpenseDialog({ expense, open, onOpenChange }: { expense: 
 
   const rows: [string, string][] = [
     ["Date", formatShortDate(expense.expense_date)],
-    ["Unit", expense.units ? `Body ${expense.units.body_number}` : "Unit"],
+    ["Unit", expense.units ? unitShortLabel(expense.units) : "Unit"],
     ["Category", categoryText(expense)],
     ["Amount", formatPesos(expense.amount_centavos)],
   ];
