@@ -201,6 +201,10 @@ All schema, RLS, Storage policies, triggers, and query functions belong in supab
 - Release day: migration `20261101000300` seeds today's assignments from the old model (the primary,
   or the backup covering the primary's day off). Apply it on the morning the app is deployed.
 - Expenses (feature 011): one **Expenses** page (`/expenses`) replaces Expenses and Maintenance.
+  Feature 032: units appear by their **Unit name** (e.g. ROLNET-1) with body and plate number in the Unit choice,
+  list, filter and delete confirmation (`lib/expenses/unit-label.ts`); search matches the name. The Download report card has an
+  unchecked-by-default "Include an overall sheet for all units" box that adds an **All units** sheet first (totals by unit and by
+  category, built in the browser from the same month JSON; no route or schema change). The preview shows it too.
   Every expense has a fixed category (`expense_category` enum, in this order): Change Oil, Front
   Tire, Rear Tire, Engine Sprocket, Chain, Rear Sprocket, Battery, or Others. Main categories carry
   a **date replaced** (`replaced_date`); Others carries a typed **category name**

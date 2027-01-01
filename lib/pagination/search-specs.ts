@@ -15,6 +15,7 @@ export const auditActionLabels: Record<string, string> = { insert: "Created", up
 export const accountStatusLabels: Record<string, string> = { pending: "Pending", approved: "Approved", rejected: "Rejected", deactivated: "Deactivated" };
 
 const unitLink = { table: "units", column: "body_number", foreignKey: "unit_id" } as const;
+const unitNameLink = { table: "units", column: "name", foreignKey: "unit_id" } as const;
 const driverLink = { table: "drivers", column: "full_name", foreignKey: "driver_id" } as const;
 
 export const searchSpecs = {
@@ -22,7 +23,7 @@ export const searchSpecs = {
   drivers: { columns: ["full_name", "license_number", "phone"], enums: [{ column: "driver_kind", labels: driverKindLabels }] },
   remittances: { columns: ["notes"], related: [unitLink, driverLink], enums: [{ column: "disposition", labels: dispositionLabels }], dateColumn: "service_date", amountColumn: "amount_due_centavos" },
   // Feature 011: typed Others names and the fixed category labels (matched through the enum).
-  expenses: { columns: ["notes", "custom_category"], related: [unitLink], enums: [{ column: "category", labels: expenseCategoryLabels }], dateColumn: "expense_date", amountColumn: "amount_centavos" },
+  expenses: { columns: ["notes", "custom_category"], related: [unitLink, unitNameLink], enums: [{ column: "category", labels: expenseCategoryLabels }], dateColumn: "expense_date", amountColumn: "amount_centavos" },
   documents: { columns: ["document_number"], related: [unitLink, driverLink], enums: [{ column: "document_type", labels: documentTypeLabels }], dateColumn: "expires_on" },
   audit: { columns: ["entity_type"], enums: [{ column: "action", labels: auditActionLabels }] },
   staff: { columns: ["display_name"], enums: [{ column: "account_status", labels: accountStatusLabels }] },

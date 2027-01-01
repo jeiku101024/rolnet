@@ -14,17 +14,17 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh, 
 
 import { ToastProvider } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { AddExpenseDialog, type EditableExpense } from "@/components/expenses/expense-dialog";
+import { AddExpenseDialog, EditExpenseDialog, type EditableExpense } from "@/components/expenses/expense-dialog";
 import { ExpenseRowMenu } from "@/components/expenses/expense-row-menu";
 import { DeleteExpenseDialog } from "@/components/expenses/delete-expense-dialog";
 
 const units = [
-  { id: "00000000-0000-4000-8000-000000000001", body_number: "T-001", plate_number: "ABC-1234" },
-  { id: "00000000-0000-4000-8000-000000000002", body_number: "T-002", plate_number: "ABC-1235" },
+  { id: "00000000-0000-4000-8000-000000000001", name: "ROLNET-1", body_number: "T-001", plate_number: "ABC-1234" },
+  { id: "00000000-0000-4000-8000-000000000002", name: "ROLNET-2", body_number: "T-002", plate_number: "ABC-1235" },
 ];
 const chain: EditableExpense = {
   id: "00000000-0000-4000-8000-000000000041", unit_id: units[0].id, category: "chain", custom_category: null, expense_date: "2026-10-30", replaced_date: "2026-10-29",
-  amount_centavos: 35000, notes: "Shop on the highway", updated_at: "2026-10-30T08:00:00+00:00", receipt_object_path: null, units: { body_number: "T-001", plate_number: "ABC-1234" },
+  amount_centavos: 35000, notes: "Shop on the highway", updated_at: "2026-10-30T08:00:00+00:00", receipt_object_path: null, units: { name: "ROLNET-1", body_number: "T-001", plate_number: "ABC-1234" },
 };
 
 const wrap = (node: ReactNode) => render(<ToastProvider><TooltipProvider>{node}</TooltipProvider></ToastProvider>);
@@ -46,7 +46,7 @@ describe("AddExpenseDialog (feature 011, US1)", () => {
     expect(screen.getByRole("dialog", { name: "Add expense" })).toBeInTheDocument();
     expect(field(/^Expense date/).value).toBe("2026-11-01");
     const options = within(field(/^Unit/) as unknown as HTMLElement).getAllByRole("option").map((option) => option.textContent);
-    expect(options).toEqual(["Choose a unit", "Body T-001 · ABC-1234", "Body T-002 · ABC-1235"]);
+    expect(options).toEqual(["Choose a unit", "ROLNET-1 · Body T-001 · ABC-1234", "ROLNET-2 · Body T-002 · ABC-1235"]);
   });
 
   it("shows inline errors on save and keeps the modal open", async () => {
@@ -184,7 +184,7 @@ describe("DeleteExpenseDialog (feature 011, FR-029 to FR-031)", () => {
     wrap(<DeleteExpenseDialog expense={chain} open onOpenChange={onOpenChange} />);
     expect(screen.getByText("Delete this expense?")).toBeInTheDocument();
     expect(screen.getByText("This permanently removes the expense and changes report totals for that period.")).toBeInTheDocument();
-    for (const text of ["Body T-001", "Chain", "₱350.00"]) expect(screen.getByText(text)).toBeInTheDocument();
+    for (const text of ["ROLNET-1 · Body T-001", "Chain", "₱350.00"]) expect(screen.getByText(text)).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus());
     await press("Delete expense");
     expect(mocks.deleteExpense).toHaveBeenCalledWith(chain.id, chain.updated_at);
@@ -197,5 +197,14 @@ describe("DeleteExpenseDialog (feature 011, FR-029 to FR-031)", () => {
     wrap(<DeleteExpenseDialog expense={chain} open onOpenChange={() => {}} />);
     await press("Delete expense");
     expect(await screen.findByRole("alert")).toHaveTextContent("changed or deleted by someone else");
+  });
+});
+
+describe("unit names in the Unit choice (feature 032, US1)", () => {
+  it("keeps an archived unit selectable-looking but disabled, with its name and (archived)", () => {
+    wrap(<EditExpenseDialog expense={chain} units={[units[1]]} open onOpenChange={() => undefined} />);
+    const options = within(field(/^Unit/) as unknown as HTMLElement).getAllByRole("option") as HTMLOptionElement[];
+    expect(options.map((option) => option.textContent)).toEqual(["Choose a unit", "ROLNET-1 · Body T-001 · ABC-1234 (archived)", "ROLNET-2 · Body T-002 · ABC-1235"]);
+    expect(options[1].disabled).toBe(true);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildExpensesSheets, buildExpensesWorkbook } from "@/lib/expenses/month-workbook";
+import { buildExpensesSheets, buildExpensesWorkbook, buildOverallSheet } from "@/lib/expenses/month-workbook";
 import type { ExpenseMonthRow, ExpensesMonthPayload } from "@/lib/expenses/month-data";
 import { excelSerial } from "@/lib/reports/periods";
 import { sheetXml, StyleRegistry } from "@/lib/reports/xlsx";
@@ -94,5 +94,78 @@ describe("monthly Expenses sheets (feature 019)", () => {
   it("builds a readable workbook with a sheet per unit", async () => {
     const workbook = readWorkbook(await buildExpensesWorkbook(payload()));
     expect(workbook.sheets.map((sheet) => sheet.name)).toEqual(["ROLNET-2", "ROLNET-10", "ROLNET-11"]);
+  });
+});
+
+describe("overall All units sheet (feature 032)", () => {
+  const amountsOf = (sheet: ReturnType<typeof buildOverallSheet>, title: string) => {
+    const start = sheet.rows.findIndex((row) => row.cells[0]?.v === title);
+    const end = sheet.rows.findIndex((row, index) => index > start && row.cells[0]?.v === "Total");
+    return { rows: sheet.rows.slice(start + 1, end), total: sheet.rows[end] };
+  };
+  const pesos = (row: { cells: (({ v: unknown } | undefined))[] }) => Number(row.cells[2]?.v);
+
+  it("is not added unless asked: the default sheets are the unit sheets only", () => {
+    expect([...buildExpensesSheets(payload())].map((sheet) => sheet.name)).toEqual(["ROLNET-2", "ROLNET-10", "ROLNET-11"]);
+    expect([...buildExpensesSheets(payload(), { overall: false })].map((sheet) => sheet.name)).toEqual(["ROLNET-2", "ROLNET-10", "ROLNET-11"]);
+  });
+
+  it("comes first when asked, followed by the unchanged unit sheets", () => {
+    const names = [...buildExpensesSheets(payload(), { overall: true })].map((sheet) => sheet.name);
+    expect(names).toEqual(["All units", "ROLNET-2", "ROLNET-10", "ROLNET-11"]);
+  });
+
+  it("lists every unit, including one with no expenses, and the eight categories in order", () => {
+    const sheet = buildOverallSheet(payload());
+    const units = amountsOf(sheet, "By unit");
+    expect(units.rows.map((row) => [row.cells[0]?.v, row.cells[1]?.v, pesos(row)])).toEqual([["ROLNET-2", 2, 1750.5], ["ROLNET-10", 1, 1250.5], ["ROLNET-11", 0, 0]]);
+    const categories = amountsOf(sheet, "By category");
+    expect(categories.rows.map((row) => row.cells[0]?.v)).toEqual(["Change Oil", "Front Tire", "Rear Tire", "Engine Sprocket", "Chain", "Rear Sprocket", "Battery", "Others"]);
+    expect(categories.rows.find((row) => row.cells[0]?.v === "Others")).toMatchObject({ cells: [{ v: "Others" }, { v: 1 }, { v: 500 }] });
+  });
+
+  it("has a grand total equal to the unit sum, the category sum and every expense, to the centavo", () => {
+    const data = payload({ expenses: [...payload().expenses, expense("c", "2026-11-20", { category: "rear_tire", amountCentavos: 3333 })] });
+    const sheet = buildOverallSheet(data);
+    const everything = data.expenses.reduce((sum, row) => sum + row.amountCentavos, 0) / 100;
+    const units = amountsOf(sheet, "By unit");
+    const categories = amountsOf(sheet, "By category");
+    expect(pesos(units.total)).toBe(everything);
+    expect(pesos(categories.total)).toBe(everything);
+    expect(units.rows.reduce((sum, row) => sum + Math.round(pesos(row) * 100), 0)).toBe(Math.round(everything * 100));
+    expect(units.total.cells[2]?.f).toMatch(/^SUM\(C\d+:C\d+\)$/);
+  });
+
+  it("counts an archived unit's expenses because the payload carries that unit", () => {
+    const data = payload({ units: [{ id: "a", name: "ROLNET-2" }, { id: "z", name: "ROLNET-9" }], expenses: [expense("z", "2026-11-02", { amountCentavos: 7000 })] });
+    const units = amountsOf(buildOverallSheet(data), "By unit");
+    expect(units.rows.map((row) => pesos(row))).toEqual([0, 70]);
+  });
+
+  it("shows zero totals and a No expenses line for an empty month, and still builds", async () => {
+    const data = payload({ expenses: [] });
+    const sheet = buildOverallSheet(data);
+    expect(sheet.rows[3].cells[0]?.v).toBe("No expenses for November 2026");
+    expect(pesos(amountsOf(sheet, "By unit").total)).toBe(0);
+    expect(pesos(amountsOf(sheet, "By category").total)).toBe(0);
+    const workbook = readWorkbook(await buildExpensesWorkbook(data, { overall: true }));
+    expect(workbook.sheets[0].name).toBe("All units");
+  });
+
+  it("builds with no units at all, without a reversed SUM range", () => {
+    const sheet = buildOverallSheet(payload({ units: [], expenses: [] }));
+    expect(amountsOf(sheet, "By unit").total.cells[2]?.f).toBeUndefined();
+  });
+
+  it("writes a unit named with = as text and gives a unit called All units a different sheet name", async () => {
+    const data = payload({ units: [{ id: "a", name: "=1+1" }, { id: "b", name: "All units" }], expenses: [expense("a", "2026-11-03")] });
+    const workbook = readWorkbook(await buildExpensesWorkbook(data, { overall: true }));
+    expect(workbook.sheets.map((sheet) => sheet.name)).toEqual(["All units", "=1+1", "All units (unit)"]);
+    const unitCell = [...workbook.sheets[0].cells.values()].find((cell) => cell.value === "=1+1");
+    expect(unitCell?.formula).toBeNull();
+  });
+
+  it("uses its own column widths wide enough for unit and category names", () => {
+    expect(buildOverallSheet(payload()).columns[0]).toBeGreaterThanOrEqual(30);
   });
 });

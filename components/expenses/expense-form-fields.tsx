@@ -1,12 +1,13 @@
 "use client";
 
+import { unitLabel } from "@/lib/expenses/unit-label";
 import { FormField, Input, Select, Textarea } from "@/components/ui/form-field";
 import { expenseCategoryLabels, expenseCategoryOptions, isMainCategory, mainCategoryFor, type ExpenseCategory } from "@/lib/expenses/categories";
 import { fleetToday } from "@/lib/dates/fleet-date";
 import { parsePositiveCentavos } from "@/lib/money/centavos";
 import { expenseUpdateSchema } from "@/lib/validation/expenses";
 
-export type ExpenseUnitOption = { id: string; body_number: string; plate_number: string };
+export type ExpenseUnitOption = { id: string; name: string; body_number: string; plate_number: string };
 
 /** Form state for the Add and Edit expense modal (contracts/ui.md "Fields"). */
 export type ExpenseFormValues = {
@@ -101,8 +102,8 @@ export function ExpenseFormFields({ values, errors, units, archivedUnit, hasRece
     <FormField label="Unit" required>
       <Select name="unitId" value={values.unitId} aria-invalid={invalid("unitId")} onChange={(event) => onChange({ unitId: event.target.value })}>
         <option value="">Choose a unit</option>
-        {archivedUnit ? <option value={archivedUnit.id} disabled>Body {archivedUnit.body_number} · {archivedUnit.plate_number} (archived)</option> : null}
-        {units.map((unit) => <option value={unit.id} key={unit.id}>Body {unit.body_number} · {unit.plate_number}</option>)}
+        {archivedUnit ? <option value={archivedUnit.id} disabled>{unitLabel(archivedUnit)} (archived)</option> : null}
+        {units.map((unit) => <option value={unit.id} key={unit.id}>{unitLabel(unit)}</option>)}
       </Select>
       <FieldError message={errors.unitId} />
     </FormField>
