@@ -49,6 +49,11 @@ describe("dark theme tokens", () => {
     expect(ratio(get("surface"), get("brand-dark"))).toBeGreaterThanOrEqual(4.5);
   });
 
+  it("keeps canvas-colored text readable on the filled Approve button in both themes (feature 030)", () => {
+    expect(ratio(get("canvas"), get("ok"))).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(light["--token-canvas"], light["--token-ok"])).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("keeps control borders and chart colors at 3:1 on the surface", () => {
     for (const name of ["control-border", "chart-deposit", "chart-loan", "chart-payment"]) {
       expect(ratio(get(name), get("surface")), name).toBeGreaterThanOrEqual(3);

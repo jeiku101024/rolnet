@@ -12,7 +12,7 @@ export function FormStatusMessage({ status }: { status: FormStatus }) {
 
 /** "Saving…" with a small spinner, for buttons that manage their own pending state. */
 export function SavingLabel({ label = "Saving…" }: { label?: string }) {
-  return <><Loader2 aria-hidden="true" className="size-4 animate-spin" />{label}</>;
+  return <><Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />{label}</>;
 }
 
 /** Submit button that is disabled while the form is saving, so a double tap sends one request. */
