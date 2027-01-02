@@ -20,9 +20,10 @@ const eslintConfig = defineConfig([
   ]),
   // Feature 013: the service-role client is server-only and used by the purge route alone.
   {
-    ignores: ["app/api/cron/**", "tests/**", "lib/supabase/service.ts"],
+    // Feature 035: lib/superadmin also uses it (Auth admin API to create accounts, login throttle).
+    ignores: ["app/api/cron/**", "tests/**", "lib/supabase/service.ts", "lib/superadmin/**"],
     rules: {
-      "no-restricted-imports": ["error", { paths: [{ name: "@/lib/supabase/service", message: "The service-role client may only be imported by app/api/cron routes." }] }],
+      "no-restricted-imports": ["error", { paths: [{ name: "@/lib/supabase/service", message: "The service-role client may only be imported by app/api/cron routes and lib/superadmin." }] }],
     },
   },
 ]);

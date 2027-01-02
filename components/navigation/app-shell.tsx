@@ -8,6 +8,7 @@ import type { SessionProfile } from "@/lib/auth/guards";
 import { isApproved } from "@/lib/permissions/roles";
 import { AppSidebar } from "@/components/navigation/app-sidebar";
 import { PublicNav } from "@/components/navigation/public-nav";
+import { LogoutButton } from "@/components/navigation/logout-button";
 import { HeaderClock } from "@/components/navigation/header-clock";
 import { ThemeToggle } from "@/components/navigation/theme-toggle";
 import { useCompactHeight } from "@/hooks/use-compact-height";
@@ -16,7 +17,7 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/s
 
 const publicAuthPaths = new Set(["/login", "/register"]);
 
-export function AppShell({ children, profile }: { children: ReactNode; profile: SessionProfile | null }) {
+export function AppShell({ children, profile, superAdmin = false }: { children: ReactNode; profile: SessionProfile | null; superAdmin?: boolean }) {
   const pathname = usePathname();
   const compact = useCompactHeight();
   const headerHidden = useHideOnScroll(compact);
@@ -30,7 +31,7 @@ export function AppShell({ children, profile }: { children: ReactNode; profile: 
             <Link aria-label="ROLNET home" className="touch-target inline-flex shrink-0 items-center" href="/">
               <BrandLogo variant="mark" className="logo-mark" priority />
             </Link>
-            <div className="flex min-w-0 items-center gap-1"><PublicNav /><ThemeToggle /></div>
+            <div className="flex min-w-0 items-center gap-1">{superAdmin ? <div className="shrink-0"><LogoutButton /></div> : <PublicNav />}<ThemeToggle /></div>
           </div>
         </header>
         <main className="flex min-w-0 flex-1 flex-col">{children}</main>

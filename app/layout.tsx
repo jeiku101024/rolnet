@@ -3,6 +3,7 @@ import { GeistSans } from "geist/font/sans";
 import { Suspense, type ReactNode } from "react";
 import { AppShell } from "@/components/navigation/app-shell";
 import { getSessionProfile } from "@/lib/auth/guards";
+import { isSuperAdminSession } from "@/lib/superadmin/session";
 import { ToastProvider } from "@/components/ui/toast";
 import { themeScript } from "@/lib/theme/theme-script";
 import { SaveFeedbackProvider } from "@/components/ui/save-feedback";
@@ -29,7 +30,9 @@ export const viewport: Viewport = {
 // request time, so pages may read the clock (fleet date, report month) after their session check.
 async function SessionShell({ children }: { children: ReactNode }) {
   const profile = await getSessionProfile();
-  return <AppShell profile={profile}>{children}</AppShell>;
+  // Feature 035: the super admin has no profile; its shell shows only Sign out, no fleet navigation.
+  const superAdmin = !profile && (await isSuperAdminSession());
+  return <AppShell profile={profile} superAdmin={superAdmin}>{children}</AppShell>;
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {

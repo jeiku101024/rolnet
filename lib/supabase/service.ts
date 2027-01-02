@@ -2,8 +2,8 @@ import "server-only";
 
 import { createClient } from "@supabase/supabase-js";
 
-// Feature 013 (research R10): the service-role client, used only by the daily purge route
-// (app/api/cron/purge-document-files). It bypasses RLS, so it must never reach the browser: ESLint
+// Feature 013 (research R10) and 035: the service-role client, used by the daily purge route
+// (app/api/cron/purge-document-files) and by lib/superadmin. It bypasses RLS, so it must never reach the browser: ESLint
 // forbids importing this module anywhere else, and the key has no NEXT_PUBLIC_ name.
 export function createSupabaseServiceClient() {
   if (typeof window !== "undefined") throw new Error("The service-role client is server-only.");
