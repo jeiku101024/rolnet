@@ -66,14 +66,13 @@ test.describe("Sinking fund (feature 015)", () => {
     await expect(page.getByRole("list", { name: "Ranking" })).toBeVisible();
   });
 
-  test("Add participant asks for a name and closes on Escape", async ({ page }) => {
+  test("Add participant needs at least one person and closes on Escape", async ({ page }) => {
     await open(page);
     await page.getByRole("button", { name: "Add participant" }).click();
     const dialog = page.getByRole("dialog", { name: "Add participant" });
     await expect(dialog.getByRole("combobox", { name: "Import from drivers" })).toBeVisible();
-    await dialog.getByRole("button", { name: "Save participant" }).click();
-    await expect(dialog.getByText("Enter a name.")).toBeVisible();
-    await dialog.getByLabel("Name").fill("Test Person");
+    await expect(dialog.getByRole("button", { name: "Save participant" })).toBeDisabled();
+    await dialog.getByLabel("Name 1", { exact: true }).fill("Test Person");
     await dialog.getByRole("button", { name: "Save participant" }).click();
     await expect(dialog.getByRole("alert").filter({ hasText: "Demo mode" })).toBeVisible();
     await page.keyboard.press("Escape");

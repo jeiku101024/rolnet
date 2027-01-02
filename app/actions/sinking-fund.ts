@@ -10,7 +10,7 @@ import { demoMode } from "@/lib/demo/mode";
 import { loanDueDate } from "@/lib/sinking-fund/rules";
 import { loadDistributionDetail } from "@/lib/sinking-fund/queries";
 import { sfMessages } from "@/lib/sinking-fund/messages";
-import { archiveSchema, changeInterestSchema, depositSchema, distributeSchema, loanSchema, loanWithdrawalSchema, participantSchema, paymentSchema, renameSchema, savingsWithdrawalSchema, settingsSchema, voidSchema } from "@/lib/validation/sinking-fund";
+import { archiveSchema, changeInterestSchema, depositSchema, distributeSchema, loanSchema, loanWithdrawalSchema, participantSchema, participantsSchema, paymentSchema, renameSchema, savingsWithdrawalSchema, settingsSchema, voidSchema } from "@/lib/validation/sinking-fund";
 
 /**
  * Sinking fund Server Actions (feature 015, contracts/server-actions.md). Each is thin: authorize, parse,
@@ -66,6 +66,20 @@ export async function addParticipant(input: unknown) {
     if (error) throw error;
     revalidate();
     return { id: data as string };
+  }, labels);
+}
+
+/** Several participants in one save (feature 033): all or nothing, one database transaction. */
+export async function addParticipants(input: unknown) {
+  return run("Could not add the participants. Check the names and try again.", async () => {
+    await requireUser();
+    const value = participantsSchema.parse(input);
+    const entries = value.entries.map((entry) => "driverId" in entry ? { driver_id: entry.driverId } : { name: entry.name });
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase.rpc("sf_add_participants", { p_entries: entries });
+    if (error) throw error;
+    revalidate();
+    return { ids: (data ?? []) as string[] };
   }, labels);
 }
 
