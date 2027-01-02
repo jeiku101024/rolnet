@@ -4,6 +4,8 @@ const createUser = vi.hoisted(() => vi.fn());
 const isSuperAdminSession = vi.hoisted(() => vi.fn());
 
 vi.mock("next/headers", () => ({ cookies: vi.fn(), headers: vi.fn() }));
+// CI runs the tests with demo mode on; these tests are about the real (non-demo) path.
+vi.mock("@/lib/demo/mode", () => ({ demoMode: false }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/auth/same-origin", () => ({ assertSameOrigin: vi.fn(async () => undefined) }));
 vi.mock("@/lib/superadmin/session", () => ({ isSuperAdminSession }));
