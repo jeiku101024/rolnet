@@ -73,13 +73,14 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
   const earliest = supabase
     ? await supabase.from("expenses").select("expense_date").is("deleted_at", null).order("expense_date").limit(1).maybeSingle().then(({ data }) => (data?.expense_date as string | undefined) ?? null)
     : demoExpenses.map((expense) => expense.expense_date).sort()[0] ?? null;
-  const downloadButton = <DownloadReportButton title="Download report"><ExpensesDownloadForm years={yearChoices(earliest)} /></DownloadReportButton>;
+  const downloadButton = <DownloadReportButton title="Download report" menuOnPhone><ExpensesDownloadForm years={yearChoices(earliest)} /></DownloadReportButton>;
   const filtered = Boolean(request.q) || controls.count > 0;
   const list = listView("/expenses", params, request, result, {
     searchLabel: "Search expenses",
-    searchPlaceholder: "Search notes, unit, or category",
+    searchPlaceholder: "Search…",
     controls: controlsView(controls),
-    action: <div className="flex items-start gap-2"><AddExpenseDialog units={activeUnits} />{downloadButton}</div>,
+    action: <AddExpenseDialog units={activeUnits} />,
+    secondary: downloadButton,
     hint: formatPesos(totalCentavos),
     emptyText: "No expenses match these filters.",
   });
@@ -87,7 +88,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
     <PageHeader eyebrow="Costs and upkeep" title="Expenses" description="Record fuel, parts, repairs and other unit costs." />
     <div className="mt-8">
       <DataTable list={list} headers={["Date", "Unit", "Category", "Amount", "Last Replaced", "Notes", "Options"]}
-        empty={filtered ? undefined : <EmptyState title="No expenses recorded yet." description="Add the first expense to start tracking unit costs." action={<AddExpenseDialog units={activeUnits} />} />}>
+        empty={filtered ? undefined : <EmptyState title="No expenses recorded yet." description="Add the first expense to start tracking unit costs." action={<AddExpenseDialog units={activeUnits} labelled />} />}>
         {expenses.map((expense) => {
           const unit = one(expense.units);
           const editable: EditableExpense = { ...expense, units: unit ? { name: unit.name, body_number: unit.body_number, plate_number: unit.plate_number } : null };

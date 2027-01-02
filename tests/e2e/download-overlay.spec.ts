@@ -11,11 +11,15 @@ const pages = [
   { name: "Expenses", path: "/expenses", button: "Download report", url: "**/api/expenses/month?*", file: /^rolnet-expenses-\d{4}-\d{2}\.xlsx$/ },
 ];
 
+// Feature 036: on a phone the Expenses and Remittances report sits in a "more" (⋯) menu.
 async function open(page: Page, path: string, button: string) {
   await page.goto(path);
   await page.waitForLoadState("networkidle");
-  const trigger = page.getByRole("button", { name: button });
+  const direct = page.getByRole("button", { name: button });
+  const inMenu = await direct.isHidden();
+  const trigger = inMenu ? page.getByRole("button", { name: "More actions" }) : direct;
   await trigger.click();
+  if (inMenu) await page.getByRole("menuitem", { name: button }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   return trigger;
 }
@@ -24,10 +28,17 @@ for (const { name, path, button, url, file } of pages) {
   test.describe(`download overlay: ${name}`, () => {
     test("has an accessible button, sits in the content area and not in the page header", async ({ page }) => {
       await page.goto(path);
-      const trigger = page.getByRole("button", { name: button });
-      await expect(trigger).toBeVisible();
+      const direct = page.getByRole("button", { name: button });
       await expect(page.locator("header").getByRole("button", { name: button })).toHaveCount(0);
-      await trigger.hover();
+      if (await direct.isHidden()) {
+        const more = page.getByRole("button", { name: "More actions" });
+        await expect(more).toBeVisible();
+        await more.click();
+        await expect(page.getByRole("menuitem", { name: button })).toBeVisible();
+        return;
+      }
+      await expect(direct).toBeVisible();
+      await direct.hover();
       await expect(page.getByRole("tooltip")).toHaveText(button);
     });
 

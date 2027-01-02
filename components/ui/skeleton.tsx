@@ -57,7 +57,7 @@ export function SkeletonToolbar({ buttons = 1 }: { buttons?: number }) {
     <div aria-hidden="true" className="grid gap-3 border-b border-rule px-4 pb-4">
       <div className="flex flex-wrap items-center gap-2">
         <Skeleton className="h-11 min-w-0 flex-1 rounded-md" />
-        {Array.from({ length: buttons }, (_, index) => <Skeleton key={index} className="h-11 w-28 rounded-md" />)}
+        {Array.from({ length: buttons }, (_, index) => <Skeleton key={index} className="h-11 w-11 shrink-0 rounded-md sm:w-28" />)}
       </div>
       <div className="flex items-center justify-between gap-3">
         <Skeleton className="h-4 w-32" />

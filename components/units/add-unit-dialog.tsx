@@ -3,9 +3,9 @@
 import { useSaveFeedback } from "@/components/ui/save-feedback";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Plus } from "lucide-react";
 import { createUnit } from "@/app/actions/units";
 import { Button } from "@/components/ui/button";
+import { AddButton } from "@/components/ui/add-button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { FormField, Input, Select, ValidationSummary } from "@/components/ui/form-field";
 import { useToast } from "@/components/ui/toast";
@@ -59,7 +59,7 @@ export function AddUnitDialog() {
   }
 
   return <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (next) { setErrors({}); setFailure(undefined); } }}>
-    <DialogTrigger render={<Button type="button" />}><Plus aria-hidden="true" size={16} />Add a unit</DialogTrigger>
+    <DialogTrigger render={<AddButton label="Add a unit" />} />
     <DialogContent title="Add a unit">
       <form noValidate className="grid gap-4" onSubmit={submit}>
         <FormField label="Unit name" required><Input name="name" maxLength={40} placeholder="e.g. ROLNET-1" aria-invalid={Boolean(errors.name) || undefined} /><FieldError message={errors.name} /></FormField>

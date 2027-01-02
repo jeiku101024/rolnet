@@ -3,9 +3,9 @@
 import { useSaveFeedback } from "@/components/ui/save-feedback";
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Plus } from "lucide-react";
 import { createExpense, updateExpense } from "@/app/actions/expenses";
 import { Button } from "@/components/ui/button";
+import { AddButton } from "@/components/ui/add-button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogClose, AlertDialogContent, AlertDialogFooter } from "@/components/ui/alert-dialog";
 import { ValidationSummary } from "@/components/ui/form-field";
@@ -128,10 +128,10 @@ function RemoveLastReplacedDialog({ open, onCancel, onContinue }: { open: boolea
 }
 
 /** "Add expense" beside Filters opens the expense form in a modal (feature 011, FR-005, FR-018). */
-export function AddExpenseDialog({ units }: { units: ExpenseUnitOption[] }) {
+export function AddExpenseDialog({ units, labelled = false }: { units: ExpenseUnitOption[]; labelled?: boolean }) {
   const [open, setOpen] = useState(false);
   return <Dialog open={open} onOpenChange={setOpen}>
-    <DialogTrigger render={<Button type="button" />}><Plus aria-hidden="true" size={16} />Add expense</DialogTrigger>
+    <DialogTrigger render={<AddButton label="Add expense" labelled={labelled} />} />
     <DialogContent title="Add expense">
       {open ? <ExpenseDialogForm mode={{ kind: "add" }} units={units} onDone={() => setOpen(false)} /> : null}
     </DialogContent>

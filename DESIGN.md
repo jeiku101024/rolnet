@@ -77,6 +77,13 @@ The yellow brand accent never carries white text. Status colors are deliberately
 - Forms use `.field-grid` (two columns from 40rem and on short screens; `.field-wide` spans both) or `.field-pair` (two side by side only on short screens). Card pages use `.board-grid`: 1 column on phones, 2 from 768px, 4 from 1200px; on short screens 2 from 740px and 3 from 900px.
 - Native `<select>` lists are drawn by the phone's own picker and are left alone.
 
+## List toolbar on phones (feature 036)
+
+- One row: search (takes the free width), Filters, a "more" (⋯) menu only where the page has secondary actions, then Add. Add is a 44 px plus icon below `sm` (`components/ui/add-button.tsx`; its full name is always the accessible name and a tooltip) and keeps its text from `sm` up or when `labelled`.
+- Filters is a 44 px icon with a count badge. It opens a bottom sheet (`SheetContent side="bottom"`) holding the date choice, every filter and the page's on/off toggles (Units "Show archived"), with Reset and Apply. Escape, an outside tap, the Close button and the browser Back button close it without applying.
+- Active filters are small removable chips on one scrollable line; "Clear all" shows only while one is on. Count, links and Sort share one slim line; Sort is a small select.
+- From `sm` up the date button and inline filter panel stay. Page-owned toggles are passed as `toggles` on `listView`; secondary actions as `secondary`.
+
 ## Never do
 
 - Do not use Inter, Roboto, Arial, or generic system fonts.
