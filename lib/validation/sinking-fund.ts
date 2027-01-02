@@ -2,6 +2,7 @@ import { z } from "zod";
 import { centavosSchema, positiveCentavosSchema, isoDateSchema } from "@/lib/validation/common";
 import { fleetToday } from "@/lib/dates/fleet-date";
 import { sfMessages } from "@/lib/sinking-fund/messages";
+import { SF_BATCH_LIMIT } from "@/lib/sinking-fund/participant-batch";
 import { SF_LOAN_STEP_CENTAVOS } from "@/lib/sinking-fund/rules";
 
 const isoDate = isoDateSchema;
@@ -16,6 +17,14 @@ export const participantSchema = z.object({
   name: z.string().trim().min(1, "Enter a name.").max(120, "Use 120 characters or fewer."),
   driverId: z.string().uuid().nullable().optional(),
   notes,
+});
+
+/** The Add participant batch (feature 033): 1 to 50 entries, each a driver (name comes from the driver record) or a typed name. */
+export const participantsSchema = z.object({
+  entries: z.array(z.union([
+    z.object({ driverId: z.string().uuid() }),
+    z.object({ name: z.string().trim().min(1, "Enter a name.").max(120, "Use 120 characters or fewer.") }),
+  ])).min(1, "Add at least one person.").max(SF_BATCH_LIMIT, "Add at most 50 people at a time."),
 });
 
 export const renameSchema = z.object({

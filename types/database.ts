@@ -224,6 +224,8 @@ export interface Database {
 
       // Feature 015 (migrations 20261113000200 and 20261113000300).
       sf_add_participant: { Args: { p_name: string; p_driver_id: string | null; p_notes: string | null }; Returns: string };
+      // Feature 033 (migration 20270102000100).
+      sf_add_participants: { Args: { p_entries: { driver_id?: string; name?: string }[] }; Returns: string[] };
       sf_rename_participant: { Args: { p_id: string; p_name: string; p_expected_updated_at: string }; Returns: string };
       sf_archive_participant: { Args: { p_id: string; p_expected_updated_at: string }; Returns: string };
       sf_record_deposit: { Args: { p_participant: string; p_date: string; p_amount: number; p_notes: string | null; p_key: string | null }; Returns: string };

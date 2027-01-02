@@ -3,6 +3,7 @@ import { formatPesos } from "@/lib/money/centavos";
 /** Toast and error copy for the Sinking fund (spec sections 5–10 and 15). */
 export const sfMessages = {
   participantAdded: "Participant added",
+  noEntries: "Add at least one person.",
   nameUpdated: "Name updated",
   participantArchived: "Participant archived",
   depositRecorded: "Deposit recorded",
@@ -19,6 +20,23 @@ export const sfMessages = {
   interestReadOnlyHint: "The owner can change this later.",
   voidWithdrawalFirst: "Void the Withdrawal first.",
 } as const;
+
+/** Toast after a batch save: one person keeps the single-add wording. */
+export function participantsAddedMessage(count: number) {
+  return count === 1 ? sfMessages.participantAdded : `${count} participants added`;
+}
+
+export function repeatedInListMessage(name: string) {
+  return `${name} appears more than once in the list.`;
+}
+
+export function pickDriverInsteadMessage(name: string) {
+  return `Pick ${name} from the driver list instead.`;
+}
+
+export function batchLimitMessage(leftOut: number) {
+  return `The list holds 50 people at most. ${leftOut} driver${leftOut === 1 ? " was" : "s were"} left out. Save these, then add the rest.`;
+}
 
 export function duplicateNameMessage(name: string) {
   return `A participant named ${name} already exists.`;

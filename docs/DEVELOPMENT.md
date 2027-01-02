@@ -338,6 +338,11 @@ All schema, RLS, Storage policies, triggers, and query functions belong in supab
   and in pgTAP (`supabase/tests/constraints/410..430` and `supabase/tests/rls/100_sinking_fund_rls.sql`).
 - Demo mode shows seeded data (`lib/sinking-fund/demo-data.ts`) and refuses writes;
   `tests/e2e/sinking-fund.spec.ts` runs in demo mode.
+- Add participant (feature 033) adds several people in one save: drivers picked as removable chips (their name comes
+  from the driver record) and typed names in separate rows, up to 50. `sf_add_participants(jsonb)` creates the
+  batch in one transaction, so any refused entry saves nobody; the list rules live in
+  `lib/sinking-fund/participant-batch.ts`. `sf_add_participant` and `addParticipant` remain for single adds.
+  pgTAP: `supabase/tests/constraints/480_sf_add_participants.sql`.
 
 ### Sharing the Interest fund and closing the year (feature 016)
 
