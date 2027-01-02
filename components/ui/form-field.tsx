@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import type { InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import { Input as ShadcnInput } from "@/components/ui/input";
 import { Textarea as ShadcnTextarea } from "@/components/ui/textarea";
@@ -9,7 +10,13 @@ export function FormField({ label, required, hint, children }: { label: string; 
 }
 
 export function Input(props: InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputElement> }) { return <ShadcnInput {...props} className={`min-h-11 ${props.className ?? ""}`} />; }
-export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) { return <select {...props} className={`${controlClass} ${props.className ?? ""}`} />; }
+/** Feature 037: the arrow is drawn inside the field, clear of the edge (same as FilterSelect); long text is cut before it. */
+export function Select({ wrapperClassName = "block w-full", ...props }: SelectHTMLAttributes<HTMLSelectElement> & { wrapperClassName?: string }) {
+  return <span className={`relative min-w-0 ${wrapperClassName}`}>
+    <select {...props} className={`${controlClass} appearance-none truncate pr-9 ${props.className ?? ""}`} />
+    <ChevronDown aria-hidden="true" size={16} className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted" />
+  </span>;
+}
 export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) { return <ShadcnTextarea {...props} className={`min-h-24 ${props.className ?? ""}`} />; }
 
 export function ValidationSummary({ message }: { message?: string }) {

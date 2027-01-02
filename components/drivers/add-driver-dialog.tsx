@@ -74,7 +74,7 @@ export function AddDriverDialog({ disabled }: { disabled?: boolean }) {
           <FormField label="Full name" required><Input name="fullName" maxLength={160} autoComplete="off" aria-invalid={Boolean(errors.fullName) || undefined} /><FieldError message={errors.fullName} /></FormField>
           <div className="grid min-w-0 gap-2 text-sm font-medium text-ink">
             <span>Role<span aria-hidden="true" className="ml-1 text-danger">*</span></span>
-            <SegmentedToggle label="Role" value={role} options={[{ value: "primary", label: "Primary" }, { value: "backup", label: "Backup" }]} onChange={setRole} />
+            <SegmentedToggle fill label="Role" value={role} options={[{ value: "primary", label: "Primary" }, { value: "backup", label: "Backup" }]} onChange={setRole} />
           </div>
           <FormField label="Status"><Select name="status" defaultValue="active"><option value="active">Active</option><option value="inactive">Inactive</option></Select></FormField>
           <FormField label="Contact number" required><Input name="phone" type="tel" maxLength={40} aria-invalid={Boolean(errors.phone) || undefined} /><FieldError message={errors.phone} /></FormField>
