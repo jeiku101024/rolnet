@@ -38,6 +38,11 @@ export function formatShortDate(isoDate: string) {
   return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(new Date(`${isoDate}T00:00:00Z`));
 }
 
+/** "Oct 28, 2026" for a YYYY-MM-DD calendar date. */
+export function formatMediumDate(isoDate: string) {
+  return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }).format(new Date(`${isoDate}T00:00:00Z`));
+}
+
 /** The fleet time zone's UTC offset at an instant, as "+08:00". */
 function fleetOffset(instant: Date) {
   const part = new Intl.DateTimeFormat("en-US", { timeZone: fleetTimeZone(), timeZoneName: "longOffset" }).formatToParts(instant).find((item) => item.type === "timeZoneName")?.value ?? "GMT";

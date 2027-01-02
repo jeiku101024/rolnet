@@ -7,7 +7,7 @@ import { StatusBadge } from "@/components/ui/feedback";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { clientErrorMessage } from "@/components/forms/use-action-form";
 import { categoryText, type ExpenseCategory } from "@/lib/expenses/categories";
-import { formatShortDate } from "@/lib/dates/fleet-date";
+import { formatMediumDate } from "@/lib/dates/fleet-date";
 
 function Truncated({ text, className = "" }: { text: string; className?: string }) {
   return <Tooltip>
@@ -29,7 +29,7 @@ export function CategoryCell({ expense }: { expense: { category: ExpenseCategory
 /** Last Replaced column (FR-014): the date replaced, or "N/A" for Others. */
 export function LastReplacedCell({ category, replacedDate }: { category: ExpenseCategory; replacedDate: string | null }) {
   if (category === "others" || !replacedDate) return <span className="text-muted">N/A</span>;
-  return <span className="font-data">{formatShortDate(replacedDate)}</span>;
+  return <span className="font-data">{formatMediumDate(replacedDate)}</span>;
 }
 
 /** Notes column (FR-015): a receipt button when one is attached, then the notes cut off with a tooltip. */
