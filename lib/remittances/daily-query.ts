@@ -28,7 +28,7 @@ export async function loadDailyRows(supabase: Supabase | null, date: string): Pr
 
 async function loadLiveRows(supabase: Supabase, date: string): Promise<DailyRows> {
   const [units, changes, assignments, remittances] = await Promise.all([
-    supabase.from("units").select("id, name, body_number, created_at, archived").is("deleted_at", null),
+    supabase.from("units").select("id, name, body_number, in_service_from, archived").is("deleted_at", null),
     supabase.from("unit_status_changes").select("unit_id, from_status, to_status, effective_on, changed_at").is("deleted_at", null),
     supabase.from("unit_assignments").select("unit_id, driver_id, drivers(full_name, driver_kind)").eq("service_date", date).is("deleted_at", null),
     supabase.from("remittances").select("id, unit_id, driver_id, disposition, amount_due_centavos, allowance_centavos, deposit_centavos, notes, updated_at, drivers(full_name, driver_kind), remittance_payments(amount_centavos, deleted_at)").eq("service_date", date).is("deleted_at", null),
@@ -62,7 +62,7 @@ function demoDailyRows(date: string): DailyRows {
   const assignments = demoUnitAssignmentsDaily.filter((row) => row.service_date === date);
   const assignedTo = new Map(assignments.map((row) => [row.unit_id, row]));
   return {
-    units: demoUnits.map(({ id, name, body_number, created_at, archived }) => ({ id, name, body_number, created_at, archived })),
+    units: demoUnits.map(({ id, name, body_number, in_service_from, archived }) => ({ id, name, body_number, in_service_from, archived })),
     statusChanges: demoUnitStatusChanges.map((change) => ({ ...change })) as (StatusChange & { unit_id: string })[],
     assignments: assignments.map((row) => ({ unit_id: row.unit_id, driver_id: row.driver_id, driverName: row.driverName, driverRole: row.driverKind })),
     remittances: demoRemittances.flatMap((row, index) => {

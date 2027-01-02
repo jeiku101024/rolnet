@@ -8,10 +8,11 @@ import { updateUnit } from "@/app/actions/units";
 import { Button } from "@/components/ui/button";
 import { SectionHeading } from "@/components/ui/page-header";
 import { FormField, Input, ValidationSummary } from "@/components/ui/form-field";
+import { fleetToday, formatMediumDate } from "@/lib/dates/fleet-date";
 import { clientErrorMessage } from "@/components/forms/use-action-form";
 import { SavingLabel } from "@/components/forms/form-status";
 
-type Unit = { id: string; name: string; body_number: string; plate_number: string; make_model: string; current_mileage: number; updated_at: string };
+type Unit = { id: string; name: string; body_number: string; plate_number: string; make_model: string; current_mileage: number; in_service_from: string; updated_at: string };
 
 /**
  * The unit page's Details section (feature 010, FR-039, FR-040): a compact grid, and "Edit details"
@@ -34,7 +35,7 @@ export function UnitDetailsSection({ unit, currentDriver, canEdit }: { unit: Uni
     setPending(true);
     setError(undefined);
     try {
-      const result = await updateUnit(unit.id, { name: value("name"), bodyNumber: value("bodyNumber"), plateNumber: value("plateNumber").toUpperCase(), makeModel: value("makeModel"), expectedUpdatedAt: unit.updated_at });
+      const result = await updateUnit(unit.id, { name: value("name"), bodyNumber: value("bodyNumber"), plateNumber: value("plateNumber").toUpperCase(), makeModel: value("makeModel"), inServiceFrom: value("inServiceFrom") || undefined, expectedUpdatedAt: unit.updated_at });
       if (!result.ok) { setError(result.message); return; }
       setEditing(false);
       markSaved(unit.id);
@@ -58,6 +59,9 @@ export function UnitDetailsSection({ unit, currentDriver, canEdit }: { unit: Uni
       {field("Body number", "bodyNumber", unit.body_number, 40)}
       {field("Plate number", "plateNumber", unit.plate_number, 20, "uppercase")}
       {field("Motorcycle", "makeModel", unit.make_model, 120)}
+      {editing
+        ? <FormField label="In service from" required><Input name="inServiceFrom" type="date" defaultValue={unit.in_service_from} max={fleetToday()} required /></FormField>
+        : fixed("In service from", formatMediumDate(unit.in_service_from))}
       {fixed("Mileage", `${unit.current_mileage.toLocaleString()} km`)}
       {fixed("Current driver", currentDriver)}
     </dl>

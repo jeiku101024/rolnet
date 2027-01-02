@@ -1,4 +1,4 @@
-import { fleetToday } from "@/lib/dates/fleet-date";
+import { formatMediumDate } from "@/lib/dates/fleet-date";
 import type { UnitStatus } from "@/lib/status/record-status";
 
 // Feature 010 (FR-024, research R3): the status a unit had on a date, from its status history.
@@ -27,7 +27,18 @@ export function isBlocked(status: UnitStatus) {
   return status === "in_repair" || status === "retired";
 }
 
-/** A unit appears in the daily views from the fleet day it was added (FR-011a). */
-export function existsOn(createdAt: string, date: string) {
-  return fleetToday(new Date(createdAt)) <= date;
+/** A unit appears in the daily views from its "In service from" date, inclusive (spec 038; replaces the created-date rule of FR-011a). */
+export function existsOn(inServiceFrom: string, date: string) {
+  return inServiceFrom <= date;
+}
+
+/** The earliest start date after `date` among the given units, or null (spec 038, empty-state hint). */
+export function earliestLaterStart(units: { in_service_from: string }[], date: string) {
+  const later = units.map((unit) => unit.in_service_from).filter((start) => start > date).sort();
+  return later[0] ?? null;
+}
+
+/** Spec 038 (FR-010): the empty-state line when units exist but all start later; otherwise the usual text. */
+export function noUnitsMessage(earliestStart: string | null, fallback: string) {
+  return earliestStart ? `No units in service on this date. Earliest unit starts on ${formatMediumDate(earliestStart)}.` : fallback;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { existsOn, isBlocked, statusOn, type StatusChange } from "@/lib/units/status-on";
+import { earliestLaterStart, existsOn, isBlocked, statusOn, type StatusChange } from "@/lib/units/status-on";
 
 const change = (from_status: StatusChange["from_status"], to_status: StatusChange["to_status"], effective_on: string, time = "09:00"): StatusChange =>
   ({ from_status, to_status, effective_on, changed_at: `${effective_on}T${time}:00+08:00` });
@@ -41,11 +41,14 @@ describe("isBlocked and existsOn", () => {
     expect(isBlocked("retired")).toBe(true);
     expect(isBlocked("active")).toBe(false);
   });
-  it("counts a unit from the Manila day it was added", () => {
-    // 23:30 Manila on Nov 1 is 15:30 UTC: still Nov 1 in the fleet time zone.
-    expect(existsOn("2030-11-01T15:30:00Z", "2030-11-01")).toBe(true);
-    expect(existsOn("2030-11-01T15:30:00Z", "2030-10-31")).toBe(false);
-    // 00:30 Manila on Nov 2 is 16:30 UTC on Nov 1.
-    expect(existsOn("2030-11-01T16:30:00Z", "2030-11-01")).toBe(false);
+  it("counts a unit from its In service from date, inclusive", () => {
+    expect(existsOn("2030-11-01", "2030-11-01")).toBe(true);
+    expect(existsOn("2030-11-01", "2030-11-02")).toBe(true);
+    expect(existsOn("2030-11-01", "2030-10-31")).toBe(false);
+  });
+  it("finds the earliest later start for the empty-state hint", () => {
+    expect(earliestLaterStart([{ in_service_from: "2030-11-05" }, { in_service_from: "2030-11-03" }, { in_service_from: "2030-10-01" }], "2030-11-01")).toBe("2030-11-03");
+    expect(earliestLaterStart([{ in_service_from: "2030-10-01" }], "2030-11-01")).toBeNull();
+    expect(earliestLaterStart([], "2030-11-01")).toBeNull();
   });
 });
