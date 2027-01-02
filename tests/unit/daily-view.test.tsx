@@ -10,7 +10,7 @@ import { DailyView } from "@/components/remittances/daily-view";
 
 const today = "2026-10-30";
 const board: DailyBoard = {
-  date: today, today, isToday: true, recorded: 0, countable: 1, receivedCentavos: 0,
+  date: today, today, isToday: true, recorded: 0, countable: 1, receivedCentavos: 0, earliestStart: null,
   cards: [{ key: `${today}:u1`, unitId: "u1", unitName: "ROLNET-1", bodyNumber: "T-001", kind: "unrecorded", driver: { driverId: "d1", name: "Juan", role: "primary" } }],
 };
 
@@ -27,6 +27,11 @@ describe("DailyView (feature 008)", () => {
     expect(screen.getByText("No units scheduled for this date.")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("0 of 0 recorded");
     expect(screen.getByRole("status")).toHaveTextContent("₱0.00 received");
+  });
+
+  it("says when every unit starts later (spec 038)", () => {
+    render(<DailyView board={{ ...board, cards: [], countable: 0, earliestStart: "2026-11-05" }} isOwner={false} />);
+    expect(screen.getByText("No units in service on this date. Earliest unit starts on Nov 5, 2026.")).toBeInTheDocument();
   });
 
   it("keeps the date after midnight and offers to switch, asking first about unsaved entries (FR-030, FR-031)", async () => {

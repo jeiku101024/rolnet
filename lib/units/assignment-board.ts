@@ -1,5 +1,5 @@
 import type { UnitStatus } from "@/lib/status/record-status";
-import { existsOn, isBlocked, statusOn, type StatusChange } from "@/lib/units/status-on";
+import { earliestLaterStart, existsOn, isBlocked, statusOn, type StatusChange } from "@/lib/units/status-on";
 import { unavailableReason } from "@/lib/drivers/availability";
 import type { Absence } from "@/lib/drivers/absences";
 
@@ -14,7 +14,7 @@ import type { Absence } from "@/lib/drivers/absences";
 export type DriverKind = "primary" | "backup";
 
 export interface AssignmentRows {
-  units: { id: string; name: string; body_number: string; plate_number: string; make_model: string; created_at: string; current_mileage?: number }[];
+  units: { id: string; name: string; body_number: string; plate_number: string; make_model: string; in_service_from: string; current_mileage?: number }[];
   statusChanges: (StatusChange & { unit_id: string })[];
   assignments: { id: string; unit_id: string; driver_id: string; notes: string | null; updated_at: string; driverName: string; driverKind: DriverKind }[];
   /** Units with a saved remittance on the date: their assignment can no longer change. */
@@ -45,6 +45,8 @@ export interface AssignmentBoard {
   assigned: number;
   /** Every card except blocked ones (FR-010). */
   assignable: number;
+  /** Spec 038: set only when there are no cards: the earliest later start date among units (empty-state hint). */
+  earliestStart: string | null;
 }
 
 const byName = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
@@ -72,7 +74,7 @@ export function buildAssignmentBoard({ date, today, rows }: { date: string; toda
     eligible.filter((driver) => (takenBy.get(driver.id) ?? unitId) === unitId).map((driver) => ({ id: driver.id, label: driverLabel(driver.full_name, driver.driver_kind) }));
 
   const cards: AssignmentCard[] = [];
-  const units = rows.units.filter((unit) => existsOn(unit.created_at, date)).sort((a, b) => byName.compare(a.name, b.name));
+  const units = rows.units.filter((unit) => existsOn(unit.in_service_from, date)).sort((a, b) => byName.compare(a.name, b.name));
   for (const unit of units) {
     const base: CardBase = { key: `${date}:${unit.id}`, unitId: unit.id, unitName: unit.name, subheader: `${unit.body_number} · ${unit.plate_number} · ${unit.make_model}`, options: optionsFor(unit.id), currentMileage: unit.current_mileage ?? 0 };
     const saved = savedOn.get(unit.id);
@@ -92,5 +94,6 @@ export function buildAssignmentBoard({ date, today, rows }: { date: string; toda
   }
   const assigned = cards.filter((card) => card.kind === "saved" || card.kind === "locked").length;
   const assignable = cards.filter((card) => card.kind !== "blocked").length;
-  return { date, today, isToday: date === today, isFuture, cards, assigned, assignable };
+  const earliestStart = cards.length ? null : earliestLaterStart(rows.units, date);
+  return { date, today, isToday: date === today, isFuture, cards, assigned, assignable, earliestStart };
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildAssignmentBoard, type AssignmentRows } from "@/lib/units/assignment-board";
 
 const today = "2026-11-01";
-const unit = (id: string, name: string, created_at = "2026-01-01T00:00:00Z") => ({ id, name, body_number: `B-${id}`, plate_number: `P-${id}`, make_model: "Honda TMX", created_at });
+const unit = (id: string, name: string, in_service_from = "2026-01-01") => ({ id, name, body_number: `B-${id}`, plate_number: `P-${id}`, make_model: "Honda TMX", in_service_from });
 const driver = (id: string, full_name: string, driver_kind: "primary" | "backup" = "primary", is_active = true, license_expiry_date = "2030-12-31") => ({ id, full_name, driver_kind, is_active, license_expiry_date });
 const saved = (unit_id: string, driver_id: string, driverName: string, driverKind: "primary" | "backup" = "primary") =>
   ({ id: `a-${unit_id}`, unit_id, driver_id, notes: null, updated_at: "2026-11-01T07:00:00Z", driverName, driverKind });
@@ -21,9 +21,16 @@ describe("buildAssignmentBoard (feature 010, US1)", () => {
     expect(board.isFuture).toBe(false);
   });
 
-  it("leaves out units on dates before they were added (FR-011a)", () => {
-    const board = build({ units: [unit("u1", "A"), unit("u2", "B", "2026-11-02T00:00:00Z")] });
+  it("leaves out units on dates before their In service from date, and includes the start date (spec 038)", () => {
+    const board = build({ units: [unit("u1", "A"), unit("u2", "B", "2026-11-02")] });
     expect(board.cards.map((card) => card.unitId)).toEqual(["u1"]);
+    expect(build({ units: [unit("u2", "B", "2026-11-01")] }).cards.map((card) => card.unitId)).toEqual(["u2"]);
+  });
+
+  it("sets earliestStart only when no unit has a card", () => {
+    expect(build({ units: [unit("u1", "A", "2026-11-05"), unit("u2", "B", "2026-11-03")] }).earliestStart).toBe("2026-11-03");
+    expect(build({ units: [unit("u1", "A")] }).earliestStart).toBeNull();
+    expect(build({ units: [] }).earliestStart).toBeNull();
   });
 
   it("locks a saved card and carries its assignment (FR-019)", () => {

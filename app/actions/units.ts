@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth/guards";
-import { unitArchiveSchema, unitDetailsSchema, unitIdSchema, unitSchema, unitStatusSchema } from "@/lib/validation/units";
+import { unitArchiveSchema, unitDetailsSchema, unitIdSchema, unitSchema, unitStatusSchema, unitsInServiceFromSchema } from "@/lib/validation/units";
 import { unitStatusLabel, type UnitStatus } from "@/lib/status/record-status";
 import { ActionError } from "@/lib/actions/errors";
 import { run } from "@/lib/actions/run";
@@ -13,7 +13,7 @@ import { loadArchiveSummary } from "@/lib/units/archive-summary";
 import { refuseInDemo } from "@/lib/demo/guard";
 import { uuidSchema } from "@/lib/validation/common";
 
-const labels = { name: "unit name", bodyNumber: "body number", plateNumber: "plate number", makeModel: "motorcycle", status: "status" };
+const labels = { inServiceFrom: "in service from date", name: "unit name", bodyNumber: "body number", plateNumber: "plate number", makeModel: "motorcycle", status: "status" };
 
 export async function createUnit(input: unknown) {
   return run("Could not save the unit. Check the details and try again.", async () => {
@@ -21,7 +21,7 @@ export async function createUnit(input: unknown) {
     await requirePermission("manage_master_data");
     const value = unitSchema.parse(input);
     const supabase = await createSupabaseServerClient();
-    const { data, error } = await supabase.from("units").insert({ name: value.name, body_number: value.bodyNumber, plate_number: value.plateNumber, make_model: value.makeModel, status: value.status }).select("id").single();
+    const { data, error } = await supabase.from("units").insert({ name: value.name, body_number: value.bodyNumber, plate_number: value.plateNumber, make_model: value.makeModel, status: value.status, in_service_from: value.inServiceFrom ?? fleetToday() }).select("id").single();
     if (error) throw error;
     revalidatePath("/units");
     return { id: data.id as string };
@@ -36,11 +36,12 @@ export async function updateUnit(id: string, input: unknown) {
     await requirePermission("manage_master_data");
     const value = unitDetailsSchema.parse(input);
     const supabase = await createSupabaseServerClient();
-    const { data, error } = await supabase.from("units").update({ name: value.name, body_number: value.bodyNumber, plate_number: value.plateNumber, make_model: value.makeModel }).eq("id", id).eq("updated_at", value.expectedUpdatedAt).is("deleted_at", null).select("id").maybeSingle();
+    const { data, error } = await supabase.from("units").update({ name: value.name, body_number: value.bodyNumber, plate_number: value.plateNumber, make_model: value.makeModel, ...(value.inServiceFrom ? { in_service_from: value.inServiceFrom } : {}) }).eq("id", id).eq("updated_at", value.expectedUpdatedAt).is("deleted_at", null).select("id").maybeSingle();
     if (error) throw error;
     if (!data) throw new ActionError("STALE_RECORD", "This unit was changed by someone else. Reload the page to see the latest details.");
     revalidatePath("/units");
     revalidatePath(`/units/${id}`);
+    revalidatePath("/remittances");
     return { id: data.id as string };
   }, labels);
 }
@@ -116,4 +117,26 @@ export async function archiveSummary(input: unknown) {
     const { id } = unitIdSchema.parse(input);
     return loadArchiveSummary(demoMode ? null : await createSupabaseServerClient(), id, fleetToday());
   });
+}
+
+/**
+ * Spec 038: one-time bulk action. Sets one "In service from" date on every non-archived unit, or only
+ * previews it (apply false). Units with a record before the date are skipped and listed. Owner only;
+ * the database checks the caller again.
+ */
+export async function setAllUnitsInServiceFrom(input: unknown) {
+  return run("Could not set the start dates. Reload the page and try again.", async () => {
+    refuseInDemo();
+    await requirePermission("manage_master_data");
+    const value = unitsInServiceFromSchema.parse(input);
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase.rpc("set_units_in_service_from", { p_date: value.date, p_apply: value.apply });
+    if (error) throw error;
+    const result = data as { changed: number; unchanged: number; skipped: { unit_id: string; name: string; earliest_record: string }[] };
+    if (value.apply) {
+      revalidatePath("/units");
+      revalidatePath("/remittances");
+    }
+    return { changed: result.changed, unchanged: result.unchanged, skipped: result.skipped.map((row) => ({ unitId: row.unit_id, name: row.name, earliestRecord: row.earliest_record })) };
+  }, labels);
 }

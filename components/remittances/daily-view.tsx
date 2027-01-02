@@ -11,6 +11,7 @@ import { DateControl } from "@/components/ui/date-control";
 import { useUnsavedGuard } from "@/components/remittances/unsaved-guard";
 import { formatPesos } from "@/lib/money/centavos";
 import { fleetToday } from "@/lib/dates/fleet-date";
+import { noUnitsMessage } from "@/lib/units/status-on";
 import { dailyHref } from "@/lib/remittances/view-params";
 import { isCountable, type DailyBoard, type SavedCard } from "@/lib/remittances/daily-board";
 
@@ -102,7 +103,7 @@ export function DailyView({ board, isOwner, reportButton }: { board: DailyBoard;
 
       {cards.length ? <div className="board-grid">
         {cards.map((card) => <DailyCard key={card.kind === "saved" ? `${card.key}:${card.updatedAt}:${card.receivedCentavos}` : card.key} card={card} date={board.date} isToday={board.isToday} isOwner={isOwner} onSaved={onSaved} onDirty={onDirty} onReload={onReload} />)}
-      </div> : <p className="rounded-md border border-rule bg-surface px-4 py-8 text-center font-semibold text-ink">No units scheduled for this date.</p>}
+      </div> : <p className="rounded-md border border-rule bg-surface px-4 py-8 text-center font-semibold text-ink">{noUnitsMessage(board.earliestStart, "No units scheduled for this date.")}</p>}
     </div>
 
     <AlertDialog open={leave !== null} onOpenChange={(open) => { if (!open) setLeave(null); }}>

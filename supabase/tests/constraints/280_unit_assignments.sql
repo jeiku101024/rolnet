@@ -11,11 +11,14 @@ set role = 'owner', account_status = 'approved', approved_at = now(), approved_b
 where user_id = '00000000-0000-0000-0000-000000280001';
 
 -- Units exist from 2030-01-01 so past and future dates can be tested.
-insert into public.units (id, body_number, plate_number, make_model, status, created_at)
+-- Spec 038: these fixtures live in 2030, so the future-date rule is switched off for the insert only.
+alter table public.units disable trigger units_validate_in_service_from;
+insert into public.units (id, body_number, plate_number, make_model, status, created_at, in_service_from)
 values
-  ('00000000-0000-0000-0000-000000280101', 'UA-280-A', 'UA280A', 'Test Tricycle', 'active', '2030-01-01 08:00+08'),
-  ('00000000-0000-0000-0000-000000280102', 'UA-280-B', 'UA280B', 'Test Tricycle', 'active', '2030-01-01 08:00+08'),
-  ('00000000-0000-0000-0000-000000280103', 'UA-280-C', 'UA280C', 'Test Tricycle', 'active', '2030-06-01 08:00+08');
+  ('00000000-0000-0000-0000-000000280101', 'UA-280-A', 'UA280A', 'Test Tricycle', 'active', '2030-01-01 08:00+08', '2030-01-01'),
+  ('00000000-0000-0000-0000-000000280102', 'UA-280-B', 'UA280B', 'Test Tricycle', 'active', '2030-01-01 08:00+08', '2030-01-01'),
+  ('00000000-0000-0000-0000-000000280103', 'UA-280-C', 'UA280C', 'Test Tricycle', 'active', '2030-06-01 08:00+08', '2030-06-01');
+alter table public.units enable trigger units_validate_in_service_from;
 insert into public.drivers (id, full_name, license_number, license_expiry_date, phone, is_active)
 values
   ('00000000-0000-0000-0000-000000280201', 'UA Driver One', 'UA-280-L1', '2035-12-31', '09170000280', true),

@@ -1,5 +1,5 @@
 import type { UnitStatus } from "@/lib/status/record-status";
-import { existsOn, isBlocked, statusOn, type StatusChange } from "@/lib/units/status-on";
+import { earliestLaterStart, existsOn, isBlocked, statusOn, type StatusChange } from "@/lib/units/status-on";
 
 // Feature 008, updated by feature 010: turns one date's rows into Daily view cards (data-model.md
 // "Remittance board card"). Pure, so every rule is unit tested: saved records keep their own driver
@@ -14,7 +14,7 @@ export type DriverRole = "primary" | "backup";
 export interface DriverOnCard { driverId: string; name: string; role: DriverRole }
 
 export interface DailyRows {
-  units: { id: string; name: string; body_number: string; created_at: string; archived: boolean }[];
+  units: { id: string; name: string; body_number: string; in_service_from: string; archived: boolean }[];
   statusChanges: (StatusChange & { unit_id: string })[];
   assignments: { unit_id: string; driver_id: string; driverName: string; driverRole: DriverRole }[];
   remittances: {
@@ -39,6 +39,8 @@ export interface DailyBoard {
   recorded: number;
   countable: number;
   receivedCentavos: number;
+  /** Spec 038: set only when there are no cards: the earliest later start date among active units (empty-state hint). */
+  earliestStart: string | null;
 }
 
 const byName = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
@@ -73,7 +75,7 @@ export function buildDailyBoard({ date, today, rows }: { date: string; today: st
       });
       continue;
     }
-    if (!existsOn(unit.created_at, date)) continue;
+    if (!existsOn(unit.in_service_from, date)) continue;
     const status = statusOn(rows.statusChanges.filter((change) => change.unit_id === unit.id), date);
     if (isBlocked(status)) { cards.push({ ...base, kind: "blocked", status: status as BlockedCard["status"] }); continue; }
     const assignment = rows.assignments.find((row) => row.unit_id === unit.id);
@@ -84,5 +86,6 @@ export function buildDailyBoard({ date, today, rows }: { date: string; today: st
   const recorded = cards.filter((card) => card.kind === "saved").length;
   const countable = cards.filter(isCountable).length;
   const receivedCentavos = cards.reduce((sum, card) => sum + (card.kind === "saved" ? card.receivedCentavos : 0), 0);
-  return { date, today, isToday: date === today, cards, recorded, countable, receivedCentavos };
+  const earliestStart = cards.length ? null : earliestLaterStart(rows.units.filter((unit) => !unit.archived), date);
+  return { date, today, isToday: date === today, cards, recorded, countable, receivedCentavos, earliestStart };
 }

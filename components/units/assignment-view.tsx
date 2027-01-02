@@ -6,6 +6,7 @@ import { Progress } from "@/components/ui/progress";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DateControl } from "@/components/ui/date-control";
 import { AssignmentCard } from "@/components/units/assignment-card";
+import { noUnitsMessage } from "@/lib/units/status-on";
 import { unitsDailyHref } from "@/lib/units/view-params";
 import type { AssignmentBoard } from "@/lib/units/assignment-board";
 
@@ -28,7 +29,7 @@ export function AssignmentView({ board, isOwner }: { board: AssignmentBoard; isO
 
       {board.cards.length ? <div className="board-grid">
         {board.cards.map((card) => <AssignmentCard key={card.kind === "saved" || card.kind === "locked" ? `${card.key}:${card.updatedAt}:${card.kind}` : `${card.key}:${card.kind}`} card={card} date={board.date} today={board.today} isOwner={isOwner} />)}
-      </div> : <p className="rounded-md border border-rule bg-surface px-4 py-8 text-center font-semibold text-ink">{isOwner ? "No units to assign. Add a unit in List view." : "No units to assign."}</p>}
+      </div> : <p className="rounded-md border border-rule bg-surface px-4 py-8 text-center font-semibold text-ink">{noUnitsMessage(board.earliestStart, isOwner ? "No units to assign. Add a unit in List view." : "No units to assign.")}</p>}
     </div>
   </TooltipProvider>;
 }

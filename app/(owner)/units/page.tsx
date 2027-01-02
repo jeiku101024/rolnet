@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireApprovedSession } from "@/lib/auth/guards";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { fleetToday } from "@/lib/dates/fleet-date";
+import { fleetToday, formatMediumDate } from "@/lib/dates/fleet-date";
 import { currentDriversOn, type TodayDriver } from "@/lib/assignments/current-drivers";
 import { demoMode, demoUnits } from "@/lib/demo/mode";
 import { LocalTable, type LocalRow } from "@/components/ui/local-table";
@@ -19,6 +19,7 @@ import { loadAssignmentRows } from "@/lib/units/assignment-query";
 import { UnitsViewToggle } from "@/components/units/units-view-toggle";
 import { AssignmentView } from "@/components/units/assignment-view";
 import { AddUnitDialog } from "@/components/units/add-unit-dialog";
+import { SetAllInServiceDialog } from "@/components/units/set-all-in-service-dialog";
 import { UnitRowMenu } from "@/components/units/unit-row-menu";
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>;
@@ -57,7 +58,7 @@ async function UnitsList({ supabase, params, today }: { supabase: Supabase | nul
   const [allUnits, archivedCount] = await Promise.all([
     supabase
       ? (async () => {
-        let query = supabase.from("units").select("id, name, body_number, plate_number, make_model, status, current_mileage, archived, created_at, updated_at").is("deleted_at", null);
+        let query = supabase.from("units").select("id, name, body_number, plate_number, make_model, status, current_mileage, archived, created_at, in_service_from, updated_at").is("deleted_at", null);
         if (!showArchived) query = query.eq("archived", false);
         query = applyFilters(query, controls);
         const { data, error } = await applySort(query, controls);
@@ -73,7 +74,7 @@ async function UnitsList({ supabase, params, today }: { supabase: Supabase | nul
   const drivers = await currentDriversOn(supabase, units.map((unit) => unit.id), today);
   const list = listView("/units", params, request, finishListPage(units.length, request.page), {
     searchLabel: "Search units", controls: controlsView(controls),
-    action: <AddUnitDialog />,
+    action: <div className="flex flex-wrap gap-2"><SetAllInServiceDialog /><AddUnitDialog /></div>,
     toggles: [{ param: "archived", label: `Show archived (${archivedCount})`, chip: "Archived: shown", on: showArchived }],
   });
   const rows: LocalRow[] = units.map((unit) => ({
@@ -84,6 +85,7 @@ async function UnitsList({ supabase, params, today }: { supabase: Supabase | nul
       <td className="whitespace-nowrap font-data">{unit.body_number}</td>
       <td className="font-data">{unit.plate_number}</td>
       <td>{unit.make_model}</td>
+      <td className="whitespace-nowrap font-data">{formatMediumDate(unit.in_service_from)}</td>
       <td><CurrentDriverCell driver={drivers.get(unit.id)} /></td>
       <td className="whitespace-nowrap font-data">{unit.current_mileage.toLocaleString()} km</td>
       <td><StatusBadge label={unitStatusLabel(unit.status as UnitStatus)} tone={unitStatusTone(unit.status as UnitStatus)} /></td>
@@ -92,5 +94,5 @@ async function UnitsList({ supabase, params, today }: { supabase: Supabase | nul
   }));
   // A new sort, filter or archived choice brings fresh rows, so the table starts again from them.
   const resetKey = JSON.stringify([controls.values, controls.sort.value, showArchived]);
-  return <LocalTable key={resetKey} list={list} headers={["Unit", "Body number", "Plate", "Motorcycle", "Current driver", "Mileage", "Status", "Options"]} rows={rows} empty={<p className="p-6 text-muted">No units recorded yet.</p>} />;
+  return <LocalTable key={resetKey} list={list} headers={["Unit", "Body number", "Plate", "Motorcycle", "In service from", "Current driver", "Mileage", "Status", "Options"]} rows={rows} empty={<p className="p-6 text-muted">No units recorded yet.</p>} />;
 }

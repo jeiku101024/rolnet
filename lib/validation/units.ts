@@ -7,6 +7,8 @@ export const unitSchema = z.object({
   plateNumber: z.string().trim().min(1).max(20),
   makeModel: z.string().trim().min(1).max(120),
   status: z.enum(["active", "in_repair", "retired"]),
+  /** Spec 038: the first day the unit operates (YYYY-MM-DD). Omitted on create means today. */
+  inServiceFrom: isoDateSchema.optional(),
 });
 
 const unitStatus = z.enum(["active", "in_repair", "retired"]);
@@ -19,6 +21,9 @@ export const unitDetailsSchema = unitSchema.omit({ status: true }).extend({ expe
 
 /** Feature 010: archive or restore, from the version the list showed. */
 export const unitArchiveSchema = z.object({ id: z.uuid(), expectedUpdatedAt: z.iso.datetime({ offset: true }) });
+
+/** Spec 038: one-time bulk start date; apply=false only previews. */
+export const unitsInServiceFromSchema = z.object({ date: isoDateSchema, apply: z.boolean() });
 
 export const unitIdSchema = z.object({ id: z.uuid() });
 

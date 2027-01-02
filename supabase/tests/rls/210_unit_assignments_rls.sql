@@ -17,8 +17,11 @@ update public.profiles
 set account_status = 'approved', approved_at = now(), approved_by = '00000000-0000-0000-0000-000000210001'
 where user_id = '00000000-0000-0000-0000-000000210002';
 
-insert into public.units (id, body_number, plate_number, make_model, created_at)
-values ('00000000-0000-0000-0000-000000210101', 'UAR-210-A', 'UAR210A', 'Test Tricycle', '2030-01-01 08:00+08');
+-- Spec 038: these fixtures live in 2030, so the future-date rule is switched off for the insert only.
+alter table public.units disable trigger units_validate_in_service_from;
+insert into public.units (id, body_number, plate_number, make_model, created_at, in_service_from)
+values ('00000000-0000-0000-0000-000000210101', 'UAR-210-A', 'UAR210A', 'Test Tricycle', '2030-01-01 08:00+08', '2030-01-01');
+alter table public.units enable trigger units_validate_in_service_from;
 insert into public.drivers (id, full_name, license_number, license_expiry_date, phone)
 values
   ('00000000-0000-0000-0000-000000210201', 'UAR Driver One', 'UAR-210-L1', '2035-12-31', '09170000210'),

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { fleetToday } from "@/lib/dates/fleet-date";
 
 const mocks = vi.hoisted(() => ({
   createUnit: vi.fn(), archiveUnit: vi.fn(), archiveSummary: vi.fn(), updateUnit: vi.fn(), setUnitStatus: vi.fn(), setDriverStatus: vi.fn(), upcoming: vi.fn(),
@@ -33,6 +34,27 @@ describe("AddUnitDialog (feature 010, FR-006)", () => {
     expect(mocks.createUnit).not.toHaveBeenCalled();
   });
 
+  it("pre-fills In service from with today and stops at today (spec 038)", async () => {
+    withToasts(<AddUnitDialog />);
+    await press("Add a unit");
+    const field = screen.getByLabelText(/^In service from/) as HTMLInputElement;
+    expect(field.value).toBe(fleetToday());
+    expect(field.max).toBe(fleetToday());
+  });
+
+  it("sends an earlier In service from date when the owner picks one (spec 038)", async () => {
+    mocks.createUnit.mockResolvedValue({ ok: true, data: { id: unitId } });
+    withToasts(<AddUnitDialog />);
+    await press("Add a unit");
+    fireEvent.change(screen.getByLabelText(/^Unit name/), { target: { value: "ROLNET-14" } });
+    fireEvent.change(screen.getByLabelText(/^Body number/), { target: { value: "T-014" } });
+    fireEvent.change(screen.getByLabelText(/^Plate number/), { target: { value: "abc-1000" } });
+    fireEvent.change(screen.getByLabelText(/^Motorcycle/), { target: { value: "Honda TMX" } });
+    fireEvent.change(screen.getByLabelText(/^In service from/), { target: { value: "2026-01-01" } });
+    await press("Save unit");
+    expect(mocks.createUnit).toHaveBeenCalledWith(expect.objectContaining({ inServiceFrom: "2026-01-01" }));
+  });
+
   it("saves, closes and shows the Unit added toast", async () => {
     mocks.createUnit.mockResolvedValue({ ok: true, data: { id: unitId } });
     withToasts(<AddUnitDialog />);
@@ -42,7 +64,7 @@ describe("AddUnitDialog (feature 010, FR-006)", () => {
     fireEvent.change(screen.getByLabelText(/^Plate number/), { target: { value: "abc-9999" } });
     fireEvent.change(screen.getByLabelText(/^Motorcycle/), { target: { value: "Honda TMX" } });
     await press("Save unit");
-    expect(mocks.createUnit).toHaveBeenCalledWith({ name: "ROLNET-13", bodyNumber: "T-013", plateNumber: "ABC-9999", makeModel: "Honda TMX", status: "active" });
+    expect(mocks.createUnit).toHaveBeenCalledWith({ name: "ROLNET-13", bodyNumber: "T-013", plateNumber: "ABC-9999", makeModel: "Honda TMX", status: "active", inServiceFrom: fleetToday() });
     expect(await screen.findByText("Unit added")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save unit" })).not.toBeInTheDocument();
   });
@@ -110,7 +132,7 @@ describe("StatusSelect release confirmation (feature 010, FR-030, FR-029b)", () 
 });
 
 describe("UnitDetailsSection (feature 010, FR-039, FR-040)", () => {
-  const unit = { id: unitId, name: "ROLNET-1", body_number: "T-001", plate_number: "ABC-1234", make_model: "Honda TMX", current_mileage: 18240, updated_at: "2026-11-01T07:00:00+00:00" };
+  const unit = { id: unitId, name: "ROLNET-1", body_number: "T-001", plate_number: "ABC-1234", make_model: "Honda TMX", current_mileage: 18240, in_service_from: "2026-01-01", updated_at: "2026-11-01T07:00:00+00:00" };
 
   it("shows the six details, with mileage as a normal field", () => {
     render(<UnitDetailsSection unit={unit} currentDriver="Ana (Primary)" canEdit />);
@@ -133,7 +155,7 @@ describe("UnitDetailsSection (feature 010, FR-039, FR-040)", () => {
     await press("Edit details");
     fireEvent.change(screen.getByLabelText(/^Plate number/), { target: { value: "xyz-1" } });
     await press("Save details");
-    expect(mocks.updateUnit).toHaveBeenCalledWith(unitId, { name: "ROLNET-1", bodyNumber: "T-001", plateNumber: "XYZ-1", makeModel: "Honda TMX", expectedUpdatedAt: unit.updated_at });
+    expect(mocks.updateUnit).toHaveBeenCalledWith(unitId, { name: "ROLNET-1", bodyNumber: "T-001", plateNumber: "XYZ-1", makeModel: "Honda TMX", inServiceFrom: "2026-01-01", expectedUpdatedAt: unit.updated_at });
     expect(screen.getByRole("alert")).toHaveTextContent("Set the unit to Active before editing its details.");
   });
 });
