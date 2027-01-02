@@ -8,7 +8,7 @@ import { LocalTable, type LocalRow } from "@/components/ui/local-table";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/feedback";
 import { unitStatusLabel, unitStatusTone, type UnitStatus } from "@/lib/status/record-status";
-import { finishListPage, listHref, parseListPage, type SearchParams } from "@/lib/pagination/list-page";
+import { finishListPage, parseListPage, type SearchParams } from "@/lib/pagination/list-page";
 import { applyFilters, applySort, controlRows, controlsView, parseControls, prepareSpec } from "@/lib/pagination/list-controls";
 import { listControlSpecs } from "@/lib/pagination/list-control-specs";
 import { unitStatusLabels } from "@/lib/pagination/search-specs";
@@ -20,7 +20,6 @@ import { UnitsViewToggle } from "@/components/units/units-view-toggle";
 import { AssignmentView } from "@/components/units/assignment-view";
 import { AddUnitDialog } from "@/components/units/add-unit-dialog";
 import { UnitRowMenu } from "@/components/units/unit-row-menu";
-import { ShowArchivedToggle } from "@/components/units/show-archived-toggle";
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>;
 
@@ -72,11 +71,10 @@ async function UnitsList({ supabase, params, today }: { supabase: Supabase | nul
   ]);
   const units = allUnits;
   const drivers = await currentDriversOn(supabase, units.map((unit) => unit.id), today);
-  const toggleHref = listHref("/units", params, { archived: showArchived ? null : "1", page: null });
   const list = listView("/units", params, request, finishListPage(units.length, request.page), {
     searchLabel: "Search units", controls: controlsView(controls),
     action: <AddUnitDialog />,
-    aside: <ShowArchivedToggle checked={showArchived} count={archivedCount} href={toggleHref} />,
+    toggles: [{ param: "archived", label: `Show archived (${archivedCount})`, chip: "Archived: shown", on: showArchived }],
   });
   const rows: LocalRow[] = units.map((unit) => ({
     key: unit.id,

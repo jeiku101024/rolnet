@@ -140,7 +140,7 @@ test.describe("remittances list view", () => {
     await expect(search).toHaveAttribute("placeholder", "Search by driver or unit");
     expect(await search.evaluate((input) => getComputedStyle(input, "::placeholder").color)).toBe("rgb(82, 97, 116)");
     expect(await search.evaluate((input) => getComputedStyle(input).color)).toBe("rgb(15, 27, 45)");
-    for (const control of [search, page.getByRole("button", { name: /^Service date/ }), page.getByRole("button", { name: /^Filters/ }), page.getByLabel("Sort")]) {
+    for (const control of [search, page.getByRole("button", { name: /^Filters/ }), page.getByLabel("Sort")]) {
       expect(await control.evaluate((element) => getComputedStyle(element).borderTopColor)).toBe("rgb(125, 137, 150)");
     }
     await search.focus();

@@ -3,9 +3,10 @@
 import { useSaveFeedback } from "@/components/ui/save-feedback";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Info, Plus } from "lucide-react";
+import { Info } from "lucide-react";
 import { createDriver } from "@/app/actions/drivers";
 import { Button } from "@/components/ui/button";
+import { AddButton } from "@/components/ui/add-button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { FormField, Input, Select, Textarea, ValidationSummary } from "@/components/ui/form-field";
 import { SegmentedToggle } from "@/components/ui/segmented-toggle";
@@ -66,7 +67,7 @@ export function AddDriverDialog({ disabled }: { disabled?: boolean }) {
   }
 
   return <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (next) { setErrors({}); setFailure(undefined); setRole("primary"); } }}>
-    <DialogTrigger render={<Button type="button" disabled={disabled} />}><Plus aria-hidden="true" size={16} />Add a driver</DialogTrigger>
+    <DialogTrigger render={<AddButton label="Add a driver" disabled={disabled} />} />
     <DialogContent title="Add driver">
       <form noValidate className="grid gap-4" onSubmit={submit}>
         <div className="field-grid">

@@ -34,7 +34,8 @@ test.describe("Unit name on expenses (feature 032)", () => {
   test("the download card offers the overall sheet, unchecked", async ({ page }) => {
     await page.goto("/expenses");
     await page.waitForLoadState("networkidle");
-    await page.getByRole("button", { name: "Download report" }).click();
+    await page.getByRole("button", { name: "More actions" }).click();
+    await page.getByRole("menuitem", { name: "Download report" }).click();
     const box = page.getByRole("checkbox", { name: /Include an overall sheet for all units/ });
     await expect(box).toBeVisible();
     await expect(box).not.toBeChecked();

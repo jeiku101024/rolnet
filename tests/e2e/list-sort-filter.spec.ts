@@ -4,14 +4,15 @@ import { addDays, fleetToday } from "../../lib/dates/fleet-date";
 // Feature 006, User Story 8, in demo mode on a 360 px phone (the suite's device).
 
 const today = fleetToday();
-const filtersPanel = (page: Page) => page.getByRole("group", { name: "Filters" });
+// Feature 036: on a phone the filters open in a bottom sheet (a dialog named "Filters").
+const filtersPanel = (page: Page) => page.getByRole("dialog", { name: "Filters" });
 const filter = (page: Page, name: string) => filtersPanel(page).getByRole("combobox", { name, exact: true });
 const sort = (page: Page) => page.getByRole("combobox", { name: "Sort", exact: true });
 
 async function setFilters(page: Page, choices: Record<string, string>) {
   await page.getByRole("button", { name: /^Filters/ }).click();
   for (const [name, label] of Object.entries(choices)) await filter(page, name).selectOption({ label });
-  await page.getByRole("button", { name: "Apply filters" }).click();
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
 }
 
 test.describe("list sort and filter", () => {
@@ -20,9 +21,10 @@ test.describe("list sort and filter", () => {
     await setFilters(page, { Unit: "Body T-003" });
     await expect(page).toHaveURL(/unit=/);
     await expect(filtersPanel(page)).toBeHidden();
-    await page.getByRole("button", { name: "Expense date: Any date" }).click();
+    await page.getByRole("button", { name: /^Filters/ }).click();
     await page.getByRole("button", { name: "Custom…" }).click();
     await page.getByLabel("From").fill(addDays(today, -9));
+    await page.getByRole("button", { name: "Apply", exact: true }).click();
     await expect(page).toHaveURL(/from=/);
     await sort(page).selectOption({ label: "Amount, highest first" });
     await expect(page).toHaveURL(/sort=amount-desc/);
@@ -42,11 +44,12 @@ test.describe("list sort and filter", () => {
 
   test("pick a quick date range", async ({ page }) => {
     await page.goto("/remittances?view=list");
-    await page.getByRole("button", { name: "Service date: Any date" }).click();
+    await page.getByRole("button", { name: /^Filters/ }).click();
     await page.getByRole("button", { name: "This month" }).click();
+    await page.getByRole("button", { name: "Apply", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`from=${today.slice(0, 8)}01&to=${today}`));
-    await expect(page.getByRole("button", { name: "Service date: This month" })).toBeVisible();
-    await page.getByRole("button", { name: "Any date" }).click();
+    await expect(page.getByRole("button", { name: "Remove filter Service date: This month" })).toBeVisible();
+    await page.getByRole("button", { name: "Remove filter Service date: This month" }).click();
     await expect(page).not.toHaveURL(/from=/);
   });
 
