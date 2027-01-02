@@ -38,7 +38,7 @@ export default async function UnitDetailPage({ params, searchParams }: { params:
   const query = await searchParams;
   const today = fleetToday();
   const supabase = await createSupabaseServerClient();
-  const { data: unit } = await supabase.from("units").select("id, name, body_number, plate_number, make_model, status, current_mileage, archived, updated_at").eq("id", id).is("deleted_at", null).maybeSingle();
+  const { data: unit } = await supabase.from("units").select("id, name, body_number, plate_number, make_model, status, current_mileage, archived, in_service_from, updated_at").eq("id", id).is("deleted_at", null).maybeSingle();
   if (!unit) notFound();
   const since = `${windowStart(today)}-01`;
   const [drivers, { data: assignmentRows, error: assignmentsError }, { data: remittances, error: remittancesError }, { data: expenses, error: expensesError }, { data: documents }, { data: replacedRows, error: replacedError }, { data: readings, error: readingsError }] = await Promise.all([

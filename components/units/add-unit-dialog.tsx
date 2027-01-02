@@ -8,16 +8,18 @@ import { Button } from "@/components/ui/button";
 import { AddButton } from "@/components/ui/add-button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { FormField, Input, Select, ValidationSummary } from "@/components/ui/form-field";
+import { fleetToday } from "@/lib/dates/fleet-date";
 import { useToast } from "@/components/ui/toast";
 import { clientErrorMessage } from "@/components/forms/use-action-form";
 import { SavingLabel } from "@/components/forms/form-status";
 
-type Field = "name" | "bodyNumber" | "plateNumber" | "makeModel";
+type Field = "name" | "bodyNumber" | "plateNumber" | "makeModel" | "inServiceFrom";
 const required: { field: Field; label: string }[] = [
   { field: "name", label: "Unit name" },
   { field: "bodyNumber", label: "Body number" },
   { field: "plateNumber", label: "Plate number" },
   { field: "makeModel", label: "Motorcycle" },
+  { field: "inServiceFrom", label: "In service from date" },
 ];
 
 function FieldError({ message }: { message?: string }) {
@@ -45,7 +47,7 @@ export function AddUnitDialog() {
     if (Object.keys(missing).length) return;
     setPending(true);
     try {
-      const result = await createUnit({ name: value("name"), bodyNumber: value("bodyNumber"), plateNumber: value("plateNumber").toUpperCase(), makeModel: value("makeModel"), status: data.get("status") });
+      const result = await createUnit({ name: value("name"), bodyNumber: value("bodyNumber"), plateNumber: value("plateNumber").toUpperCase(), makeModel: value("makeModel"), status: data.get("status"), inServiceFrom: value("inServiceFrom") });
       if (!result.ok) { setFailure(result.message); return; }
       setOpen(false);
       markSaved(result.data.id, { created: true });
@@ -69,6 +71,11 @@ export function AddUnitDialog() {
         </div>
         <FormField label="Motorcycle" required><Input name="makeModel" maxLength={120} placeholder="e.g. Yamaha YTX" aria-invalid={Boolean(errors.makeModel) || undefined} /><FieldError message={errors.makeModel} /></FormField>
         <FormField label="Status"><Select name="status" defaultValue="active"><option value="active">Active</option><option value="in_repair">In repair</option><option value="retired">Retired</option></Select></FormField>
+        <FormField label="In service from" required>
+          <Input name="inServiceFrom" type="date" defaultValue={fleetToday()} max={fleetToday()} aria-invalid={Boolean(errors.inServiceFrom) || undefined} />
+          <span className="text-xs font-normal text-muted">The first day this unit operates. Set an earlier date to record past days.</span>
+          <FieldError message={errors.inServiceFrom} />
+        </FormField>
         <ValidationSummary message={failure} />
         <Button type="submit" disabled={pending}>{pending ? <SavingLabel /> : "Save unit"}</Button>
       </form>

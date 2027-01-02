@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildDailyBoard, type DailyRows } from "@/lib/remittances/daily-board";
 
 const today = "2026-11-01";
-const unit = (id: string, name: string, over: Partial<DailyRows["units"][number]> = {}) => ({ id, name, body_number: `B-${id}`, created_at: "2026-01-01T00:00:00Z", archived: false, ...over });
+const unit = (id: string, name: string, over: Partial<DailyRows["units"][number]> = {}) => ({ id, name, body_number: `B-${id}`, in_service_from: "2026-01-01", archived: false, ...over });
 const assigned = (unit_id: string, driverName: string, driverRole: "primary" | "backup" = "primary") => ({ unit_id, driver_id: `d-${unit_id}`, driverName, driverRole });
 const repair = (unit_id: string, effective_on = today, to_status: "in_repair" | "retired" = "in_repair") => ({ unit_id, from_status: "active" as const, to_status, effective_on, changed_at: `${effective_on}T01:00:00Z` });
 const remittance = (unit_id: string, over: Partial<DailyRows["remittances"][number]> = {}): DailyRows["remittances"][number] => ({
@@ -63,10 +63,18 @@ describe("buildDailyBoard (feature 008, updated by feature 010)", () => {
     expect(build({ units: [unit("u1", "ROLNET-1", { archived: true })], remittances: [remittance("u1")] }).cards).toEqual([]);
   });
 
-  it("leaves out units added after the date unless they have a saved record (FR-011a)", () => {
-    const later = unit("u1", "ROLNET-1", { created_at: "2026-11-05T00:00:00Z" });
+  it("leaves out units that start after the date unless they have a saved record (spec 038)", () => {
+    const later = unit("u1", "ROLNET-1", { in_service_from: "2026-11-05" });
     expect(build({ units: [later] }).cards).toEqual([]);
     expect(build({ units: [later], remittances: [remittance("u1")] }).cards).toHaveLength(1);
+  });
+
+  it("includes a unit from its start date and sets earliestStart only when there are no cards (spec 038)", () => {
+    expect(build({ units: [unit("u1", "ROLNET-1", { in_service_from: today })] }).cards).toHaveLength(1);
+    const empty = build({ units: [unit("u1", "ROLNET-1", { in_service_from: "2026-11-05" }), unit("u2", "ROLNET-2", { in_service_from: "2026-11-03" })] });
+    expect(empty.cards).toEqual([]);
+    expect(empty.earliestStart).toBe("2026-11-03");
+    expect(build({ units: [unit("u1", "ROLNET-1")] }).earliestStart).toBeNull();
   });
 
   it("counts recorded and countable cards and totals what was received", () => {

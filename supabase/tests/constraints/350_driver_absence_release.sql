@@ -11,10 +11,10 @@ update public.profiles
 set role = 'owner', account_status = 'approved', approved_at = now(), approved_by = user_id
 where user_id = '00000000-0000-0000-0000-000000350001';
 
-insert into public.units (id, name, body_number, plate_number, make_model, status, created_at)
+insert into public.units (id, name, body_number, plate_number, make_model, status, created_at, in_service_from)
 values
-  ('00000000-0000-0000-0000-000000350101', 'REL-U1', 'ABR-350-A', 'ABR350A', 'Test Tricycle', 'active', '2020-01-01 08:00+08'),
-  ('00000000-0000-0000-0000-000000350102', 'REL-U2', 'ABR-350-B', 'ABR350B', 'Test Tricycle', 'active', '2020-01-01 08:00+08');
+  ('00000000-0000-0000-0000-000000350101', 'REL-U1', 'ABR-350-A', 'ABR350A', 'Test Tricycle', 'active', '2020-01-01 08:00+08', '2020-01-01'),
+  ('00000000-0000-0000-0000-000000350102', 'REL-U2', 'ABR-350-B', 'ABR350B', 'Test Tricycle', 'active', '2020-01-01 08:00+08', '2020-01-01');
 insert into public.drivers (id, full_name, license_number, license_expiry_date, phone, is_active)
 values
   ('00000000-0000-0000-0000-000000350201', 'Release Absence One', 'ABR-350-L1', '2035-12-31', '09170000350', true),

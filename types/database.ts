@@ -202,6 +202,8 @@ export interface Database {
       approve_staff_registration: { Args: { p_user_id: string }; Returns: unknown };
       reject_staff_registration: { Args: { p_reason?: string; p_user_id: string }; Returns: unknown };
       set_staff_account_status: { Args: { p_status: ProfileStatus; p_user_id: string }; Returns: unknown };
+      // Feature 038 (migration 20270102000500). units.in_service_from date not null; units is not typed here.
+      set_units_in_service_from: { Args: { p_date: string; p_apply: boolean }; Returns: { changed: number; unchanged: number; skipped: { unit_id: string; name: string; earliest_record: string }[] } };
       // Feature 014.
       report_unit_month_totals: {
         Args: { p_from: string; p_to: string };

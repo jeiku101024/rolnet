@@ -39,6 +39,7 @@ const demoUnitRows = [
 export const demoUnits = demoUnitRows.map((unit) => ({
   ...unit,
   created_at: `${addDays(today, -60)}T00:00:00Z`,
+  in_service_from: addDays(today, -60),
   archived: unit.name === "ROLNET-12",
   archived_at: unit.name === "ROLNET-12" ? `${addDays(today, -5)}T08:00:00Z` : null as string | null,
 }));

@@ -197,8 +197,12 @@ All schema, RLS, Storage policies, triggers, and query functions belong in supab
 - Unit status over time (feature 010): every status change is recorded in `unit_status_changes`
   (written by a trigger, effective on its fleet date). A unit is blocked on a date when its status in
   effect then is In repair or Retired (`unit_status_on`, mirrored by `lib/units/status-on.ts`); dates
-  before the change are never affected. A unit appears in the daily views from the fleet day it was
-  added.
+  before the change are never affected. A unit appears in the daily views from its "In service from"
+  date (feature 038, `units.in_service_from`, inclusive; never in the future, never later than the unit's
+  earliest assignment or remittance). It defaults to the day the unit is added and is editable on the Add
+  unit form and the unit page; the owner can also set one date on all units at once (`set_units_in_service_from`,
+  preview then apply). `created_at` is only an audit timestamp now. A saved remittance before the start
+  date still shows its card.
 - Releasing (feature 010): setting a unit to In repair or Retired, archiving it, or deactivating or
   archiving a driver soft-deletes their assignments dated today or later, except days that already
   have a remittance. The screens confirm first when any exist. Released assignments are not restored.
