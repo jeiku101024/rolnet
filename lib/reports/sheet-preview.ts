@@ -6,11 +6,11 @@ import { AMOUNT_FORMAT, CENTS_FORMAT, DATE_FORMAT, MONTH_FORMAT, OVERDUE_FORMAT,
 // built from one definition and cannot disagree. Pure and dependency-free: it runs in the browser, in the Worker and in Vitest.
 
 export type PreviewRowKind = "title" | "subtitle" | "note" | "header" | "data" | "subtotal" | "total" | "empty-line";
-export type PreviewTone = "normal" | "overdue" | "negative";
+export type PreviewTone = "normal" | "overdue" | "negative" | "free";
 
 export interface PreviewCell {
   text: string;
-  align: "left" | "right";
+  align: "left" | "center" | "right";
   tone: PreviewTone;
   /** Columns covered by a merged band that starts here. */
   span: number;
@@ -123,12 +123,12 @@ function previewSheet(sheet: SheetModel): PreviewSheet {
     for (let col = 0; col < columns; col++) {
       const cell = row.cells[col];
       const { text, tone } = formatCell(cell);
-      const align = cell ? ((styleDefs[cell.s] as { h?: "left" | "right" }).h ?? "left") : "left";
+      const align = cell ? ((styleDefs[cell.s] as { h?: "left" | "center" | "right" }).h ?? "left") : "left";
       const span = spans.get(`${rowIndex}:${col}`) ?? 1;
       const covered = col <= coveredUntil;
       if (span > 1) coveredUntil = col + span - 1;
       const linkTo = links.get(`${rowIndex}:${col}`);
-      cells.push({ text, align, tone: cell?.s.startsWith("overdue") ? "overdue" : tone, span, ...(linkTo ? { linkTo } : {}), ...(covered ? { covered: true } : {}) });
+      cells.push({ text, align, tone: cell?.s.startsWith("overdue") ? "overdue" : cell?.s === "freeMerged" ? "free" : tone, span, ...(linkTo ? { linkTo } : {}), ...(covered ? { covered: true } : {}) });
     }
     return { kind, cells };
   });

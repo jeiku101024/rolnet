@@ -130,8 +130,9 @@ All schema, RLS, Storage policies, triggers, and query functions belong in supab
   stores rental 0, allowance 0 and deposit 0 (`remittances_free_due_check`: a row is Free exactly when its rental is 0)
   and refuses any payment against it ("A free day has nothing to remit."). The Daily card shows a green Free tag in place
   of the rental and blocks Payment received; the List view, details page and dashboard show the tag instead of Paid or
-  Owes. Owner and staff can both choose it, and the owner reverses a wrong one like any record. Reports carry no disposition,
-  so a Free day is a row with the driver and ₱0.00 rental, deposit and allowance.
+  Owes. Owner and staff can both choose it, and the owner reverses a wrong one like any record. Reports carry no disposition; a
+  zero rental marks a Free day (feature 034), which the Monthly and Weekly sheets and the preview show as one merged,
+  centered, light gray "FREE" cell across Rental, Deposit and Allowance (totals unchanged).
 - Payments entered from a Daily view card are dated on the card's date (now for today, noon in the
   fleet timezone for a past date), so monthly totals count them on that date. A saved record's
   disposition never changes (the owner reverses it on its details page); raising the payment adds the

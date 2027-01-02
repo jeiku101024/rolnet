@@ -49,7 +49,7 @@ function groupByDate(remittances: ReportRemittance[]) {
 interface Block { subtotalRow: number; expensesRow: number; rentalCentavos: number; allowanceCentavos: number; expensesCentavos: number }
 
 /** One block: its date rows, then Subtotal, Expenses, Allowance and Net (spec FR-051, FR-062). */
-function dailyBlock(rows: Row[], height: number, dates: string[], byDate: Map<string, ReportRemittance[]>, expensesCentavos: number, label: string): Block {
+function dailyBlock(rows: Row[], height: number, dates: string[], byDate: Map<string, ReportRemittance[]>, expensesCentavos: number, label: string, merges: string[]): Block {
   const first = rows.length + 1;
   let rental = 0;
   let allowance = 0;
@@ -59,6 +59,12 @@ function dailyBlock(rows: Row[], height: number, dates: string[], byDate: Map<st
     if (!onDay.length) row([{ v: excelSerial(date), s: "date" }, blank("text"), blank("amount"), blank("amount"), blank("amount")]);
     for (const item of onDay) {
       const r = rows.length + 1;
+      if (item.rentalCentavos === 0) {
+        // A Free day (feature 034): one merged "FREE" cell across Rental, Deposit and Allowance.
+        merges.push(`C${r}:E${r}`);
+        row([{ v: excelSerial(date), s: "date" }, text(item.driverName, "text"), text("FREE", "freeMerged"), blank("freeMerged"), blank("freeMerged")]);
+        continue;
+      }
       rental += item.rentalCentavos;
       allowance += item.allowanceCentavos;
       row([{ v: excelSerial(date), s: "date" }, text(item.driverName, "text"), amount(item.rentalCentavos, "amount"), amount(item.rentalCentavos - item.allowanceCentavos, "amount", `C${r}-E${r}`), amount(item.allowanceCentavos, "amount")]);
@@ -87,10 +93,11 @@ function dailySheet(sheetName: string, rows: Row[], merges: string[]): SheetMode
 export function monthlyUnitSheet(sheetName: string, unitName: string, data: UnitDailyData, month: string): UnitSheet {
   const header = headerRows(monthTitle(month), `Unit ${unitName}  ·  Monthly report`, dailyHeaders, dailyHeaderStyles);
   const rows = header.rows;
+  const merges = [...header.merges];
   const byDate = groupByDate(data.remittances);
   const blocks = monthWeeks(month).map((week, index) => {
     const dates = days({ from: week.from, to: week.to }).map((day) => day.date);
-    return dailyBlock(rows, dailyHeights.monthly, dates, byDate, sumExpenses(data.expensesByDate, dates), `Week ${index + 1} Subtotal  ·  ${rangeLabel(week.from, week.to)}`);
+    return dailyBlock(rows, dailyHeights.monthly, dates, byDate, sumExpenses(data.expensesByDate, dates), `Week ${index + 1} Subtotal  ·  ${rangeLabel(week.from, week.to)}`, merges);
   });
   const g = rows.length + 1;
   const total = (pick: (block: Block) => number) => blocks.reduce((sum, block) => sum + pick(block), 0);
@@ -104,7 +111,7 @@ export function monthlyUnitSheet(sheetName: string, unitName: string, data: Unit
   row([text("Allowance:", "grandLineLabelItalic"), undefined, amount(allowance, "grandLineAmountItalic", `E${g}`)]);
   row([text("Net:", "lineLabelBold"), undefined, amount(allowance - expenses, "lineAmountBold", `C${g + 2}-C${g + 1}`)]);
   return {
-    sheet: dailySheet(sheetName, rows, header.merges),
+    sheet: dailySheet(sheetName, rows, merges),
     linkRefs: [`C${g}`, `D${g}`, `E${g}`, `C${g + 1}`, `C${g + 3}`],
     totals: { rentalCentavos: rental, depositCentavos: rental - allowance, allowanceCentavos: allowance, expensesCentavos: expenses, netCentavos: allowance - expenses },
   };
@@ -115,12 +122,13 @@ export function weeklyUnitSheet(sheetName: string, unitName: string, data: UnitD
   const range: DateRange = weekRange(monday);
   const header = headerRows(weekTitle(range.from), `Unit ${unitName}  ·  Weekly report`, dailyHeaders, dailyHeaderStyles);
   const rows = header.rows;
+  const merges = [...header.merges];
   const dates = days(range).map((day) => day.date);
-  const block = dailyBlock(rows, dailyHeights.weekly, dates, groupByDate(data.remittances), sumExpenses(data.expensesByDate, dates), `Week Subtotal  ·  ${rangeLabel(range.from, range.to)}`);
+  const block = dailyBlock(rows, dailyHeights.weekly, dates, groupByDate(data.remittances), sumExpenses(data.expensesByDate, dates), `Week Subtotal  ·  ${rangeLabel(range.from, range.to)}`, merges);
   const s = block.subtotalRow;
   const { rentalCentavos: rental, allowanceCentavos: allowance, expensesCentavos: expenses } = block;
   return {
-    sheet: dailySheet(sheetName, rows, header.merges),
+    sheet: dailySheet(sheetName, rows, merges),
     linkRefs: [`C${s}`, `D${s}`, `E${s}`, `C${s + 1}`, `C${s + 3}`],
     totals: { rentalCentavos: rental, depositCentavos: rental - allowance, allowanceCentavos: allowance, expensesCentavos: expenses, netCentavos: allowance - expenses },
   };

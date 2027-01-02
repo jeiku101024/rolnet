@@ -22,7 +22,7 @@ const rowClass: Record<PreviewRow["kind"], string> = {
   "empty-line": "text-muted italic",
 };
 
-const toneClass = { normal: "", overdue: "bg-danger-soft font-semibold text-danger", negative: "text-danger" } as const;
+const toneClass = { normal: "", overdue: "bg-danger-soft font-semibold text-danger", negative: "text-danger", free: "bg-muted text-center font-semibold" } as const;
 
 function Cells({ row, onJump }: { row: PreviewRow; onJump: (sheet: string) => void }) {
   const header = row.kind === "header";

@@ -28,7 +28,7 @@ interface StyleDef {
   fill?: string;
   top?: Border;
   bottom?: Border;
-  h?: "left" | "right";
+  h?: "left" | "center" | "right";
   v?: "center" | "top";
   indent?: number;
   wrap?: boolean;
@@ -46,6 +46,7 @@ const linkBlue = "0563C1";
 const thin: Border = { style: "thin", color: "BFBFBF" };
 const medium: Border = { style: "medium", color: black };
 
+const freeFill = "E7E6E6";
 const overdueRed = "9C0006";
 const overdueFill = "FFC7CE";
 
@@ -67,6 +68,7 @@ export const styleDefs = {
   month: { ...body, bottom: thin, h: "left", indent: 1, numFmt: MONTH_FORMAT },
   text: { ...body, bottom: thin, h: "left" },
   amount: { ...body, bottom: thin, h: "right", numFmt: AMOUNT_FORMAT },
+  freeMerged: { ...body, bold: true, fill: freeFill, bottom: thin, h: "center", v: "center" },
   subLabel: { ...sub, h: "left", indent: 1 },
   subAmount: { ...sub, h: "right", numFmt: AMOUNT_FORMAT },
   lineLabelItalic: { ...body, italic: true, h: "left", indent: 2 },
