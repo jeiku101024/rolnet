@@ -28,6 +28,8 @@ export interface Database {
           updated_by: string | null;
           deleted_at: string | null;
           deleted_by: string | null;
+          // Feature 035 (migration 20270102000200): true for accounts the super admin created.
+          provisioned_by_super_admin: boolean;
         };
         Insert: Partial<Database["public"]["Tables"]["profiles"]["Row"]> & {
           user_id: string;

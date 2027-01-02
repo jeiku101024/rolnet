@@ -389,6 +389,30 @@ guard; the 360px `mobile` project ignores it. Like the other e2e specs it needs 
 If a CSS change in `app/globals.css` does not show up in the demo dev server, stop it and delete `.next/dev/cache`
 and `.next/cache`, then start it again (the Turbopack cache can go stale after a `git stash`).
 
+## Super admin account creation (feature 035)
+
+One reserved super admin creates owner and staff accounts. It has no database record and no Supabase session.
+
+- **Settings** (server-only, never `NEXT_PUBLIC_*`; all three must be set or the feature is off): `SUPERADMIN_USERNAME`,
+  `SUPERADMIN_PASSWORD_HASH`, `SUPERADMIN_SESSION_SECRET`. Make the last two with
+  `node scripts/hash-superadmin-password.mjs` (asks for the password, writes no file). On Cloudflare Workers add all three
+  as secrets. The real password never goes in the repo; `.env.example` has empty placeholders only. Demo mode turns the
+  super admin off.
+- **Sign-in**: the normal login screen; the field accepts an email or the reserved username. A wrong password, a locked
+  attempt and any non-email username all show the same "Email or password is incorrect" message.
+- **Session**: signed `rolnet_sa` cookie, HttpOnly, 7 days, no server record. Sign out clears it.
+- **What it can do**: open `/settings/staff`, add an owner or staff account (name, email, password of at least 8 characters,
+  role) and read the account list. Fleet pages send it back to Staff accounts, and the database denies it every fleet row.
+- **How accounts are made**: one Auth admin call with `email_confirm: true` and `app_metadata`
+  (`provisioned_by: super_admin`, `provisioned_role`). The `handle_new_user` trigger builds the approved profile in the
+  same insert and marks `profiles.provisioned_by_super_admin`. Audit history shows "by Super admin" for those entries.
+- **Throttle**: 5 failed attempts per client and 20 overall in 15 minutes lock super admin sign-in for 15 minutes
+  (`superadmin_login_throttle`, service-role functions only). Accepted risks: a spoofed `x-forwarded-for` can rotate the
+  per-client key off Cloudflare (the overall cap still holds), and sustained bad attempts can lock the real super admin
+  out for 15 minutes at a time.
+- **Tests**: unit and integration tests run without a backend. The Playwright spec `tests/e2e/super-admin-accounts.spec.ts`
+  needs the three settings in the app plus `E2E_SUPERADMIN_USERNAME` and `E2E_SUPERADMIN_PASSWORD`.
+
 ## Validation and release
 
 Run lint, typecheck, tests, vinext check, and build:vinext. With a database runtime, also run all Supabase migrations, pgTAP, Storage/RLS tests, Playwright journeys, 100-unit/24-month dashboard performance checks, report reconciliation (a month's XLSX totals against List view and the Expenses page), and the acceptance protocol in specs/001-fleet-management/quickstart.md.

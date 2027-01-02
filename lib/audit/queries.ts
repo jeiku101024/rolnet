@@ -10,7 +10,7 @@ export async function getAuditEvents(request: ListPageRequest, controls: ParsedC
   await requirePermission("view_audit");
   const s = await createSupabaseServerClient();
   return loadListPage(s, request, searchSpecs.audit, (from, to, filter) => {
-    let q = s.from("audit_events").select("id, occurred_at, action, entity_type", { count: "exact" });
+    let q = s.from("audit_events").select("id, occurred_at, action, entity_type, actor_user_id, changed_fields", { count: "exact" });
     if (entityId) q = q.eq("entity_id", entityId);
     q = applyFilters(q, controls);
     if (filter) q = q.or(filter);

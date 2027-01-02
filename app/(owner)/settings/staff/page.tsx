@@ -6,6 +6,10 @@ import { StaffRowActions } from "@/components/settings/staff-row-actions";
 import { DataTable } from "@/components/ui/data-table";
 import { StatusBadge } from "@/components/ui/feedback";
 import { demoMode } from "@/lib/demo/mode";
+import { isSuperAdminSession } from "@/lib/superadmin/session";
+import { listAccounts } from "@/lib/superadmin/accounts";
+import { AddAccountForm } from "@/components/settings/add-account-form";
+import { AccountList } from "@/components/settings/account-list";
 import { pageRows, parseListPage, type SearchParams } from "@/lib/pagination/list-page";
 import { loadListPage } from "@/lib/pagination/search-filter";
 import { searchSpecs } from "@/lib/pagination/search-specs";
@@ -18,7 +22,14 @@ async function approve(userId: string) { "use server"; return approveStaff(userI
 async function reject(userId: string) { "use server"; return rejectStaff(userId, "Rejected by owner"); }
 async function deactivate(userId: string) { "use server"; return setStaffStatus(userId, "deactivated"); }
 
+// Feature 035: the super admin sees the Add account form and every account; owners keep the page below.
+async function SuperAdminAccounts() {
+  const accounts = await listAccounts();
+  return <section className="workspace"><PageHeader eyebrow="Super admin" title="Staff accounts" description="Create owner and staff accounts. They can sign in right away." /><div className="mt-8 grid min-w-0 gap-8"><AddAccountForm /><AccountList accounts={accounts} /></div></section>;
+}
+
 export default async function StaffSettingsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  if (!demoMode && await isSuperAdminSession()) return <SuperAdminAccounts />;
   await requirePermission("manage_users");
   const params = await searchParams;
   const request = parseListPage(params);

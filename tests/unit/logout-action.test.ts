@@ -11,6 +11,8 @@ vi.mock("@/lib/auth/same-origin", () => ({ assertSameOrigin: mocks.assertSameOri
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: vi.fn(async () => ({ auth: { signOut: mocks.signOut } })),
 }));
+// Feature 035: sign-out also clears the super admin cookie, which needs a request context these tests lack.
+vi.mock("@/lib/superadmin/session", () => ({ clearSuperAdminSession: vi.fn(async () => undefined), startSuperAdminSession: vi.fn(), isSuperAdminSession: vi.fn(async () => false) }));
 vi.mock("@/lib/demo/mode", () => ({
   demoMode: false,
   demoMasterEmail: "owner@demo.local",

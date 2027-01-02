@@ -28,7 +28,7 @@ export function LoginCard() {
       {demoMode ? <p className="rounded-md bg-brand-soft p-3 text-body-sm text-brand-dark">Demo mode: <strong>{demoMasterEmail}</strong> / <strong>{demoMasterPassword}</strong></p> : null}
       <ValidationSummary message={error} />
       {demoMode ? <DemoLoginForm /> : <FormPanel action={formAction} className="space-y-4">
-        <FormField label="Email" required><Input required name="email" type="email" autoComplete="email" defaultValue={state?.email ?? ""} /></FormField>
+        <FormField label="Email or username" required><Input required name="email" type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" defaultValue={state?.email ?? ""} /></FormField>
         <FormField label="Password" required><Input ref={passwordRef} required name="password" type="password" autoComplete="current-password" /></FormField>
         <SubmitButton idleLabel="Sign in" pendingLabel="Signing in…" />
       </FormPanel>}

@@ -5,6 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isApproved, type Permission } from "@/lib/permissions/roles";
 import type { AppRole, ProfileStatus } from "@/types/database";
 import { demoMode } from "@/lib/demo/mode";
+import { isSuperAdminSession } from "@/lib/superadmin/session";
 
 export interface SessionProfile {
   userId: string;
@@ -37,6 +38,8 @@ export const getSessionProfile = cache(readSessionProfile);
 
 export async function requireApprovedSession() {
   const profile = await getSessionProfile();
+  // Feature 035: the super admin has no profile and may only manage accounts.
+  if (!profile && (await isSuperAdminSession())) redirect("/settings/staff");
   if (!profile) redirect("/login");
   if (!isApproved(profile.accountStatus)) redirect(`/login?error=${profile.accountStatus}`);
   return profile;

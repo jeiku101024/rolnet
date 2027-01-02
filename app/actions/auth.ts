@@ -11,6 +11,10 @@ import { refuseInDemo } from "@/lib/demo/guard";
 import { requirePermission } from "@/lib/auth/guards";
 import { run } from "@/lib/actions/run";
 import type { ProfileStatus } from "@/types/database";
+import { getSuperAdminConfig, isReservedUsername, type SuperAdminConfig } from "@/lib/superadmin/config";
+import { verifyPassword } from "@/lib/superadmin/password";
+import { clearSuperAdminSession, startSuperAdminSession } from "@/lib/superadmin/session";
+import { clientKey, isLocked, recordFailure, recordSuccess } from "@/lib/superadmin/throttle";
 
 const credentialsSchema = z.object({ email: z.string().email(), password: z.string().min(6) });
 const registrationSchema = credentialsSchema.extend({ displayName: z.string().trim().min(1).max(120) });
@@ -21,10 +25,32 @@ const unapprovedMessages: Record<Exclude<ProfileStatus, "approved">, string> = {
   deactivated: "Your account has been deactivated. Contact the fleet owner.",
 };
 
+const signInFailed = () => failure("AUTH_FAILED", "Email or password is incorrect.");
+
+/** Feature 035: the reserved super admin signs in here; no Supabase account is involved. */
+async function signInSuperAdmin(config: SuperAdminConfig, password: string): Promise<ActionResult<null>> {
+  const key = await clientKey();
+  if (await isLocked(key)) return signInFailed();
+  if (!(await verifyPassword(password, config.passwordHash))) {
+    await recordFailure(key);
+    return signInFailed();
+  }
+  await recordSuccess(key);
+  await startSuperAdminSession();
+  return success(null);
+}
+
 export async function signIn(formData: FormData): Promise<ActionResult<null>> {
   try {
     await assertSameOrigin();
-    const input = credentialsSchema.parse({ email: formData.get("email"), password: formData.get("password") });
+    const identifier = String(formData.get("email") ?? "");
+    const superAdmin = getSuperAdminConfig();
+    if (superAdmin && isReservedUsername(identifier, superAdmin)) {
+      try { return await signInSuperAdmin(superAdmin, String(formData.get("password") ?? "")); } catch { return signInFailed(); }
+    }
+    // Anything that is not an email gets the same answer as a wrong password, so nothing marks the reserved name (FR-003).
+    if (!z.email().safeParse(identifier.trim()).success) return signInFailed();
+    const input = credentialsSchema.parse({ email: identifier.trim(), password: formData.get("password") });
     if (demoMode) return input.email === demoMasterEmail && input.password === demoMasterPassword ? success(null) : failure("AUTH_FAILED", "Use the local demo owner credentials.");
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase.auth.signInWithPassword(input);
@@ -66,6 +92,7 @@ export async function registerStaff(formData: FormData): Promise<ActionResult<nu
 export async function signOut(_previousState: ActionResult<null> | null = null): Promise<ActionResult<null>> {
   try {
     await assertSameOrigin();
+    await clearSuperAdminSession();
     if (!demoMode) {
       const supabase = await createSupabaseServerClient();
       const { error } = await supabase.auth.signOut();
