@@ -59,9 +59,11 @@ export function ListSearch({ pathname, searchParams, prefix = "", initialValue, 
   const sendRef = useRef(send);
   useEffect(() => { sendRef.current = send; });
   useEffect(() => {
-    const timer = setTimeout(() => sendRef.current(value), typingPause);
+    // In the browser-only mode the address is a cheap in-page update, so it follows every keystroke and a quick tap
+    // on a row cannot leave the old search behind.
+    const timer = setTimeout(() => sendRef.current(value), local ? 0 : typingPause);
     return () => clearTimeout(timer);
-  }, [value]);
+  }, [value, local]);
 
   return <label className={`relative block w-full min-w-0 text-body-sm ${wide ? "" : "sm:max-w-sm"}`}>
     <span className="sr-only">{label ?? placeholder}</span>
