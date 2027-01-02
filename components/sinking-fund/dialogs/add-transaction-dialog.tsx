@@ -5,7 +5,7 @@ import { recordDeposit, recordLoan, recordPayment, recordSavingsWithdrawal } fro
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input, Select, Textarea, ValidationSummary } from "@/components/ui/form-field";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SegmentedToggle } from "@/components/ui/segmented-toggle";
 import { AmountInput, Field, FieldError, SearchableSelect, readAmount, useSfSubmit } from "@/components/sinking-fund/form-kit";
 import { formatPesos } from "@/lib/money/centavos";
 import { formatListDate, pesoText } from "@/lib/sinking-fund/format";
@@ -115,12 +115,11 @@ export function AddTransactionDialog({ participants, openLoans, prefill, isOwner
 
         <div className="grid gap-2">
           <span id="sf-type-label" className="text-sm font-medium text-ink">Type<span aria-hidden="true" className="ml-1 text-danger">*</span></span>
-          <ToggleGroup aria-labelledby="sf-type-label" className="flex-wrap" value={[type]} onValueChange={(next) => { const picked = next.find((item) => item !== type) as TransactionFormType | undefined; if (picked) { setType(picked); setErrors({}); } }}>
-            <ToggleGroupItem value="deposit">Deposit</ToggleGroupItem>
-            <ToggleGroupItem value="loan">Loan</ToggleGroupItem>
-            <ToggleGroupItem value="payment" disabled={Boolean(participantId) && noLoans}>Payment</ToggleGroupItem>
-            {isOwner ? <ToggleGroupItem value="savings_withdrawal">Savings withdrawal</ToggleGroupItem> : null}
-          </ToggleGroup>
+          <SegmentedToggle fill="grid" label="Type" value={type} onChange={(picked) => { setType(picked); setErrors({}); }} options={[
+            { value: "deposit", label: "Deposit" }, { value: "loan", label: "Loan" },
+            { value: "payment", label: "Payment", disabled: Boolean(participantId) && noLoans },
+            ...(isOwner ? [{ value: "savings_withdrawal" as const, label: "Savings withdrawal" }] : []),
+          ] satisfies { value: TransactionFormType; label: string; disabled?: boolean }[]} />
           {participantId && noLoans ? <p className="text-body-sm text-muted">{sfMessages.noOpenLoans}</p> : null}
         </div>
 

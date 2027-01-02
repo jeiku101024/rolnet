@@ -86,7 +86,7 @@ export function DriverStatusControl({ driver, status, isOwner, covering, upcomin
   const optionDisabled = (option: StatusToday) => !isOwner && (option === "inactive" || (option === "active" && status === "inactive"));
 
   return <div className="relative inline-block">
-    <Select aria-label={`Status for ${driver.name}`} value={status} disabled={disabled || pending} onChange={(event) => change(event.target.value as StatusToday)}
+    <Select wrapperClassName="inline-block" aria-label={`Status for ${driver.name}`} value={status} disabled={disabled || pending} onChange={(event) => change(event.target.value as StatusToday)}
       className={`w-auto min-h-0! h-8.5! rounded-md! py-0! pl-3! pr-8! text-body-sm! font-bold ${toneClass[status]}`}>
       {order.map((option) => <option key={option} value={option} disabled={optionDisabled(option)} title={optionDisabled(option) ? ownerOnly : undefined} className="bg-surface font-normal text-ink">
         {statusTodayLabels[option]}{optionDisabled(option) ? " (owner only)" : ""}

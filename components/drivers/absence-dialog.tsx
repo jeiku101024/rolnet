@@ -144,7 +144,7 @@ export function AbsenceDialog({ open, onOpenChange, driver, initialType = "day_o
       {release ? <ReleaseConfirm rows={release} pending={pending} onBack={() => setRelease(null)} onConfirm={confirmRelease} /> : <form noValidate className="grid gap-4" onSubmit={submit}>
         <div className="grid gap-2 text-sm font-medium text-ink">
           <span id="absence-type-label">Type<span aria-hidden="true" className="ml-1 text-danger">*</span></span>
-          <SegmentedToggle label="Absence type" value={type} options={typeOptions} onChange={(next) => { setType(next); setErrors({}); }} />
+          <SegmentedToggle fill label="Absence type" value={type} options={typeOptions} onChange={(next) => { setType(next); setErrors({}); }} />
         </div>
         {isLeave ? <>
           <div className="field-grid">
