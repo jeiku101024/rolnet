@@ -651,41 +651,19 @@ The `database` job gives you pgTAP coverage even if Docker isn't allowed on your
 
 ## 12. Deployment (free tier)
 
-### 12.1 Production Supabase project
+The current production runbook (branches, secrets, the `deploy` workflow, first-deploy gotchas) is the
+"Production deploy" section of [DEVELOPMENT.md](DEVELOPMENT.md). Summary:
 
-1. Create `rolnet-prod` (Singapore region). Enable **email confirmations**; set Site URL and
-   redirect URLs to your Workers domain (`https://rolnet-fleet.<subdomain>.workers.dev/api/auth/callback`).
-2. Link and push migrations:
-   ```powershell
-   corepack pnpm exec supabase link --project-ref <prod-ref>
-   corepack pnpm exec supabase db push --dry-run
-   corepack pnpm exec supabase db push
-   ```
-   Do **not** push `seed.sql` (demo data) to production.
-3. Bootstrap the owner account (§7.7) with a reviewed, one-time SQL script.
-
-### 12.2 Cloudflare Workers (vinext)
-
-```powershell
-corepack pnpm exec wrangler login
-corepack pnpm build:vinext
-corepack pnpm exec wrangler deploy
-```
-
-Set environment variables (Cloudflare dashboard → Workers → `rolnet-fleet` → Settings → Variables,
-or `wrangler secret put`):
-
-| Name | Type | Value |
-|---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | var (also needed at build time) | prod URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | var (build time) | prod anon key |
-| `NEXT_PUBLIC_APP_URL` | var | your Workers URL |
-| `NEXT_PUBLIC_FLEET_TIMEZONE` | var | `Asia/Manila` |
-| `NEXT_PUBLIC_DEMO_MODE` | var | `false` |
-| `SUPABASE_SERVICE_ROLE_KEY` | **secret** (only if a server task really needs it) | — |
-
-Smoke test after every deploy: log in, create one expense with a receipt photo, download it,
-open the dashboard, download an XLSX report.
+- **Supabase**: production project `rolnet-prod` (Seoul). Push migrations with `supabase link`, `db push --dry-run`, `db push`;
+  never push `seed.sql`. Set the Auth Site URL and redirect URL to the Workers URL.
+- **Cloudflare Workers**: `build:vinext` then `wrangler deploy`. `wrangler.jsonc` must set
+  `"main": "vinext/server/app-router-entry"`. Build-time variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
+  `NEXT_PUBLIC_FLEET_TIMEZONE=Asia/Manila`, `NEXT_PUBLIC_DEMO_MODE=false`. Worker secrets: `SUPABASE_SERVICE_ROLE_KEY`,
+  `CRON_SECRET`, `SUPERADMIN_USERNAME`, `SUPERADMIN_PASSWORD_HASH`, `SUPERADMIN_SESSION_SECRET`.
+- **Owner account**: created by the super admin at `/settings/staff` (feature 035), not by SQL.
+- **Automatic deploy**: `.github/workflows/deploy.yml` deploys on every push to `main`. Migrations stay manual.
+- **Smoke test after every deploy**: sign in, create one expense with a receipt photo, download it, open the dashboard,
+  download an XLSX report.
 
 ### 12.3 Fallback if vinext breaks
 
@@ -695,11 +673,6 @@ vinext is beta (the plan already lists this risk). If a release fails `pnpm chec
    (`opennextjs-cloudflare build && opennextjs-cloudflare deploy`) — same Workers Free account.
 2. **Vercel Hobby** (`pnpm build` → import repo on vercel.com) — only for non-commercial use per
    Vercel's terms.
-
-### 12.4 Optional automated deploy
-
-Add a `deploy` job to CI on pushes to `main` using `cloudflare/wrangler-action@v3` with a
-`CLOUDFLARE_API_TOKEN` repository secret, and a manual-approval `supabase db push` job.
 
 ---
 

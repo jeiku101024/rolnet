@@ -426,13 +426,42 @@ The remaining integration checkpoints are tracked in specs/001-fleet-management/
 - Docker/Podman on Windows: the CLI alone is insufficient; WSL2 or an approved Linux VM is required.
 - Cloudflare build warning: vinext currently reports known partial support for middleware/cache behavior; treat vinext check and the Workers build as release gates.
 
-## Deployment outline
+## Production deploy
 
-1. Run all code, database, RLS, Storage, E2E, performance, and report checks.
-2. Apply reviewed Supabase migrations with supabase db push --dry-run, then supabase db push.
-3. Configure Cloudflare Workers environment variables/secrets.
-4. Build and deploy through the vinext Cloudflare workflow.
-5. Smoke-test login, one mutation, private upload/download, dashboard, and an XLSX report download.
+Branches: all work and PRs go to `dev`; `main` is production and only changes through a `dev` to `main` PR.
+Production is Cloudflare Workers (`rolnet-fleet`, https://rolnet-fleet.rolnet-app.workers.dev) on the Supabase project
+`rolnet-prod` (ref `gudierhikhdbwqlzqgqv`, Seoul). The dev database is `rolnet-dev`.
+
+**Each release**
+
+1. Merge the `dev` to `main` PR once both CI checks pass.
+2. If the release adds a migration, push it to prod before the code goes live:
+   `supabase link --project-ref gudierhikhdbwqlzqgqv`, `supabase db push --dry-run`, `supabase db push`, then link back to
+   `qtuycyjwkefhlvtynioi` so a stray push cannot hit prod. Never push `seed.sql`.
+3. The `deploy` workflow (`.github/workflows/deploy.yml`) builds with the prod values and runs `wrangler deploy` on every
+   push to `main`. It can also be run by hand from the Actions tab.
+4. Smoke-test: sign in, add an expense with a receipt photo and download it, open the dashboard, download an XLSX report.
+
+**Manual deploy** (if the workflow is unavailable): check out `main`, set `NEXT_PUBLIC_SUPABASE_URL`,
+`NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_FLEET_TIMEZONE=Asia/Manila` and `NEXT_PUBLIC_DEMO_MODE=false` in the shell, then
+`corepack pnpm build:vinext` and `corepack pnpm exec wrangler deploy` (after `wrangler login`). `NEXT_PUBLIC_*` values are
+baked in at build time.
+
+**Repository secrets for the workflow**: `CLOUDFLARE_API_TOKEN` (an API token with the "Edit Cloudflare Workers" template),
+`CLOUDFLARE_ACCOUNT_ID`, `PROD_SUPABASE_URL`, `PROD_SUPABASE_ANON_KEY`.
+
+**Worker secrets** (set once with `wrangler secret put`, kept across deploys): `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`,
+`SUPERADMIN_USERNAME`, `SUPERADMIN_PASSWORD_HASH`, `SUPERADMIN_SESSION_SECRET` (see the super admin section above).
+
+**Gotchas learned on the first deploy**
+
+- `wrangler.jsonc` must keep `"main": "vinext/server/app-router-entry"`. Without it `wrangler deploy` uploads only static
+  files and every route returns 404.
+- `vinext deploy` moved to `@vinext/cloudflare`; this repo deploys with plain `wrangler deploy` instead.
+- A Supabase project created without automatic table grants returns 42501 on every table. Migration
+  `20270102000400_grant_table_privileges` writes the grants explicitly; keep granting new tables in their own migration.
+- In Supabase, set Authentication > URL Configuration: Site URL = the Workers URL, redirect URL = `<Workers URL>/api/auth/callback`.
+- Create the first owner from the super admin screen (`/settings/staff`); there is no SQL bootstrap.
 
 ## UI conventions (feature 018)
 
