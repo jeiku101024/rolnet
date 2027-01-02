@@ -1,15 +1,15 @@
 {
   "weekly": {
     "fileName": "rolnet-weekly-2026-10-26-all-units.xlsx",
-    "sha256": "c37ba96e538ffde8ab13a243e39df120792c6d378b0805dc1e237274d105ec26"
+    "sha256": "7cda618fc01fa9d59a8b4ac0c966d92830fce19c674d706654704dbed919c174"
   },
   "monthly": {
     "fileName": "rolnet-monthly-2026-10-all-units.xlsx",
-    "sha256": "8ecf2113bec32f169df3a8d2587a0ece981a61c18e10a5c3102522f785ec0713"
+    "sha256": "7b580ee377b8c9054b80318df8d4670593f5f955031b03efa7d75b302650e508"
   },
   "monthlySingleUnit": {
     "fileName": "rolnet-monthly-2026-10-ROLNET-1.xlsx",
-    "sha256": "6faeacc70bd2e969be6fff3b1ee0ee8a8b9e9561c5cdb80632929c7f731a2ba0"
+    "sha256": "b3989c3f0e8cd6eabf00b8e393c1f6831de39d399e5b7f59550975b240c4cc3b"
   },
   "yearly": {
     "fileName": "rolnet-yearly-2026-all-units.xlsx",

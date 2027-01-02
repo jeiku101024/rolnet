@@ -142,3 +142,14 @@ describe("preview matches the file's cells (SC-001, hand-written expectations)",
     expect(sheetsToPreview([buildDistributionSheet(detail({ voided_at: "2026-12-31T00:00:00Z" }))])[0].rows[0].cells[0].text).toContain("(VOIDED)");
   });
 });
+
+describe("Free day in the preview (feature 034)", () => {
+  it("shows one centered free cell spanning Rental to Allowance", async () => {
+    const { monthlyUnitSheet } = await import("@/lib/reports/report-layout");
+    const { sheet } = monthlyUnitSheet("u", "u", { remittances: [{ date: "2026-10-01", rentalCentavos: 0, allowanceCentavos: 0, driverName: "Ana" }], expensesByDate: new Map() }, "2026-10");
+    const row = sheetsToPreview([sheet])[0].rows[4];
+    expect(row.cells[2]).toMatchObject({ text: "FREE", span: 3, align: "center", tone: "free" });
+    expect(row.cells[3].covered).toBe(true);
+    expect(row.cells[4].covered).toBe(true);
+  });
+});

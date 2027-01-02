@@ -6,7 +6,8 @@ import { buildPayloadWorkbook, toPayload } from "@/lib/reports/report-payload";
 
 // Feature 019 (FR-015, SC-002): the remittance workbooks must stay byte-identical when the shared writer gains new
 // options. tests/fixtures/report-golden.json holds the SHA-256 of each file, recorded from the code before feature
-// 019 touched the writer. Never regenerate it after that; set GOLDEN_RECORD=1 only when the fixture does not exist.
+// 019 touched the writer. Feature 034 re-recorded the weekly and monthly hashes once, because the sample's zero-rental row is a Free day that now
+// renders as a merged FREE cell (yearly is unchanged). Otherwise never regenerate it; set GOLDEN_RECORD=1 only when the fixture does not exist.
 
 const fixturePath = "tests/fixtures/report-golden.json";
 const units = [{ id: "a", name: "ROLNET-1" }, { id: "b", name: "ROLNET-2" }, { id: "c", name: "ROLNET-10" }];

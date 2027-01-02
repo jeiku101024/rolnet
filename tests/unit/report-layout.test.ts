@@ -95,10 +95,10 @@ describe("monthly unit sheet (spec Section 6)", () => {
     expect(value(two, "C10")).toBe(480);
   });
 
-  it("writes a Free day (feature 031) as a row with the driver and zero rental, deposit and allowance, adding nothing to the totals", () => {
+  it("writes a Free day (feature 031) as a row with the driver and a merged FREE cell (feature 034), adding nothing to the totals", () => {
     const free = monthlyUnitSheet("u", "u", daily([remittance("2026-10-01"), remittance("2026-10-02", 0, 0, "Pedro Santos")]), "2026-10").sheet;
     expect([value(free, "B5"), value(free, "B6")]).toEqual(["Juan Dela Cruz", "Pedro Santos"]);
-    expect([value(free, "C6"), value(free, "D6"), value(free, "E6")]).toEqual([0, 0, 0]);
+    expect([value(free, "C6"), value(free, "D6"), value(free, "E6")]).toEqual(["FREE", null, null]);
     expect(value(free, "A9")).toBe("Week 1 Subtotal  ·  Oct 1–4");
     expect(value(free, "C9")).toBe(180);
     expect(value(free, "E9")).toBe(40);
@@ -232,5 +232,42 @@ describe("yearly unit sheet (spec Section 8)", () => {
     expect(value(year.sheet, "B14")).toBe(value(month.sheet, "C56"));
     expect(value(year.sheet, "C14")).toBe(value(month.sheet, "D56"));
     expect(value(year.sheet, "D14")).toBe(value(month.sheet, "E56"));
+  });
+});
+
+describe("Free day merged cell (feature 034)", () => {
+  const free = remittance("2026-10-01", 0, 0, "Alfredo Domingo");
+  const normal = everyDay(2, 2);
+  const withFree = monthlyUnitSheet("u", "u", daily([free, ...normal]), "2026-10");
+  const without = monthlyUnitSheet("u", "u", daily([remittance("2026-10-01", 18000, 4000, "Alfredo Domingo"), ...normal]), "2026-10");
+
+  it("merges Rental, Deposit and Allowance into one centered FREE cell", () => {
+    expect(withFree.sheet.merges).toContain("C5:E5");
+    expect(value(withFree.sheet, "A5")).toBeTypeOf("number");
+    expect(value(withFree.sheet, "B5")).toBe("Alfredo Domingo");
+    expect(value(withFree.sheet, "C5")).toBe("FREE");
+    expect(cell(withFree.sheet, "C5")?.s).toBe("freeMerged");
+    expect(formula(withFree.sheet, "D5")).toBeUndefined();
+  });
+
+  it("leaves normal and unrecorded days plain", () => {
+    expect(withFree.sheet.merges.filter((ref) => /^C\d+:E\d+$/.test(ref))).toEqual(["C5:E5"]);
+    expect(formula(withFree.sheet, "D6")).toBe("C6-E6");
+    expect(value(withFree.sheet, "C7")).toBeNull();
+  });
+
+  it("keeps the totals as if the Free day were 0", () => {
+    expect(withFree.totals.rentalCentavos).toBe(without.totals.rentalCentavos - 18000);
+    expect(formula(withFree.sheet, "C9")).toBe("SUM(C5:C8)");
+  });
+
+  it("works on the weekly sheet", () => {
+    const week = weeklyUnitSheet("u", "u", daily([remittance("2026-10-26", 0, 0, "Ana")]), "2026-10-26");
+    expect(week.sheet.merges).toContain("C5:E5");
+    expect(value(week.sheet, "C5")).toBe("FREE");
+  });
+
+  it("adds no merge when there is no Free day", () => {
+    expect(without.sheet.merges.some((ref) => /^C\d+:E\d+$/.test(ref))).toBe(false);
   });
 });
