@@ -73,7 +73,20 @@ export function ParticipantsView() {
   const [, startTransition] = useTransition();
   // Filters in the browser on the text as typed; the URL catches up after the search pause.
   const [typed, setTyped] = useState(params.q);
+  // Bumped by "Clear search" so the search box remounts empty.
+  const [box, setBox] = useState({ key: 0, seed: params.q });
   const needle = useDeferredValue(typed).trim().toLowerCase();
+  function clearSearch() {
+    setTyped("");
+    setBox((current) => ({ key: current.key + 1, seed: "" }));
+    const query = Object.fromEntries(new URLSearchParams(window.location.search));
+    window.history.replaceState(null, "", listHref(pathname, query, { q: null }));
+  }
+  // Uses the text on screen, which the server's search params and the address (written after a pause) can lag behind.
+  function changeSort(value: string) {
+    const query = Object.fromEntries(new URLSearchParams(window.location.search));
+    startTransition(() => router.replace(listHref(pathname, query, { psort: value === "savings" ? null : value, q: typed.trim() || null }), { scroll: false }));
+  }
   const rows = useMemo(() => sortParticipants(data.participants.filter((participant) => !needle || participant.name.toLowerCase().includes(needle)), params.psort), [data.participants, needle, params.psort]);
 
   return <div className="grid gap-4">
@@ -84,17 +97,17 @@ export function ParticipantsView() {
     </div>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
-        <div className="min-w-0 basis-64 sm:flex-1"><ListSearch pathname={pathname} searchParams={searchParams} initialValue={params.q} onType={setTyped} placeholder="Search participants" label="Search participants" /></div>
+        <div className="min-w-0 basis-64 sm:flex-1"><ListSearch key={box.key} pathname={pathname} searchParams={searchParams} initialValue={box.seed} onType={setTyped} local placeholder="Search participants" label="Search participants" /></div>
         <div className="flex items-center gap-2">
           <label className="text-label font-bold text-muted" htmlFor="sf-psort">Sort</label>
-          <FilterSelect id="sf-psort" className="w-52 max-w-full" value={params.psort} onChange={(event) => startTransition(() => router.replace(listHref(pathname, searchParams, { psort: event.target.value === "savings" ? null : event.target.value }), { scroll: false }))}>
+          <FilterSelect id="sf-psort" className="w-52 max-w-full" value={params.psort} onChange={(event) => changeSort(event.target.value)}>
             {participantSorts.map((value) => <option key={value} value={value}>{sortLabels[value]}</option>)}
           </FilterSelect>
         </div>
       </div>
       <PrimaryActions />
     </div>
-    {rows.length === 0 ? <EmptyState title={params.q ? "No participants match this search." : "No participants yet. Add your first participant."} /> :
+    {rows.length === 0 ? <div><EmptyState title={needle ? "No participants match this search." : "No participants yet. Add your first participant."} />{needle ? <div className="mt-2 text-center"><button type="button" className="muted-link text-body-sm" onClick={clearSearch}>Clear search</button></div> : null}</div> :
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Participants">{rows.map((participant) => <li key={participant.participant_id} data-record-id={participant.participant_id} data-record-kind="card"><ParticipantCard participant={participant} /></li>)}</ul>}
   </div>;
 }

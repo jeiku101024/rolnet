@@ -565,4 +565,19 @@ test.describe("Monthly chart (feature 016)", () => {
     await chart.getByRole("button", { name: "View as table" }).click();
     await expect(chart.getByRole("columnheader", { name: "Payments" })).toBeVisible();
   });
+
+  test("participants search filters as you type with no page reload and survives a reload (feature 039)", async ({ page }) => {
+    await open(page, "/sinking-fund?view=participants");
+    const requests: string[] = [];
+    page.on("request", (request) => { if (request.url().includes("/sinking-fund")) requests.push(request.url()); });
+    const box = page.getByRole("searchbox", { name: "Search participants" });
+    await box.pressSequentially("Ana", { delay: 80 });
+    await expect(page.getByTestId("sf-participant-card")).toHaveCount(1);
+    await expect(page.getByText("Searching…")).toHaveCount(0);
+    await page.waitForTimeout(600);
+    expect(requests).toEqual([]);
+    await page.reload();
+    await expect(box).toHaveValue("Ana");
+    await expect(page.getByTestId("sf-participant-card")).toHaveCount(1);
+  });
 });
