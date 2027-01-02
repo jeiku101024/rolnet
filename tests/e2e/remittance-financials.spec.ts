@@ -58,7 +58,8 @@ async function download(page: Page) {
 const openReport = async (page: Page) => {
   await page.goto("/remittances");
   await page.waitForLoadState("networkidle");
-  await page.getByRole("button", { name: "Download report" }).click();
+  await page.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: "Download report" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
 };
 

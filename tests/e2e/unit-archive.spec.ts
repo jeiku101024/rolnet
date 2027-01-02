@@ -10,7 +10,9 @@ test.describe("units list", () => {
   test("hides archived units until Show archived is ticked", async ({ page }) => {
     await page.goto("/units?q=ROLNET");
     await expect(row(page, "ROLNET-12")).toHaveCount(0);
+    await page.getByRole("button", { name: /^Filters/ }).click();
     await page.getByRole("checkbox", { name: "Show archived (1)" }).click();
+    await page.getByRole("button", { name: "Apply", exact: true }).click();
     await expect(page).toHaveURL(/archived=1/);
     const archived = row(page, "ROLNET-12");
     await expect(archived).toContainText("Archived");
