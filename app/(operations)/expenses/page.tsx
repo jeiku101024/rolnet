@@ -3,7 +3,7 @@ import { requireApprovedSession } from "@/lib/auth/guards";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { one } from "@/lib/supabase/embed";
 import { formatPesos } from "@/lib/money/centavos";
-import { formatShortDate } from "@/lib/dates/fleet-date";
+import { formatMediumDate } from "@/lib/dates/fleet-date";
 import { demoExpenses, demoMode, demoUnits } from "@/lib/demo/mode";
 import { categoryText, type ExpenseCategory } from "@/lib/expenses/categories";
 import { unitShortLabel } from "@/lib/expenses/unit-label";
@@ -92,13 +92,13 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
           const unit = one(expense.units);
           const editable: EditableExpense = { ...expense, units: unit ? { name: unit.name, body_number: unit.body_number, plate_number: unit.plate_number } : null };
           return <tr key={expense.id} data-record-id={expense.id}>
-            <td className="font-data whitespace-nowrap">{formatShortDate(expense.expense_date)}</td>
+            <td className="font-data whitespace-nowrap">{formatMediumDate(expense.expense_date)}</td>
             <td>{unit ? <>
               {isOwner ? <Link className="muted-link font-semibold" href={`/units/${expense.unit_id}`}>{unit.name}</Link> : <span className="font-semibold">{unit.name}</span>}
               <span className="block text-body-sm text-muted">Body {unit.body_number}</span>
             </> : "Unit"}</td>
             <td><CategoryCell expense={expense} /></td>
-            <td className="text-right font-data whitespace-nowrap">{formatPesos(expense.amount_centavos)}</td>
+            <td className="font-data whitespace-nowrap">{formatPesos(expense.amount_centavos)}</td>
             <td className="whitespace-nowrap"><LastReplacedCell category={expense.category} replacedDate={expense.replaced_date} /></td>
             <td><NotesCell expenseId={expense.id} notes={expense.notes || null} hasReceipt={Boolean(expense.receipt_object_path)} /></td>
             <td><ExpenseRowMenu expense={editable} units={activeUnits} isOwner={isOwner} /></td>
