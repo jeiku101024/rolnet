@@ -85,7 +85,7 @@ export function StatusSelect({ id, value, label, disabled, align = "end", releas
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
-    <Select aria-label={label} value={shown} disabled={disabled || pending} onChange={(event) => change(event.target.value)} className={`${sizeClass} ${toneClass[tone]}`}>
+    <Select wrapperClassName="inline-block" aria-label={label} value={shown} disabled={disabled || pending} onChange={(event) => change(event.target.value)} className={`${sizeClass} ${toneClass[tone]}`}>
       {options.map((option) => <option key={option.value} value={option.value} className="bg-surface font-normal text-ink">{option.label}</option>)}
     </Select>
     {error ? <p role="alert" className={`absolute top-full z-10 mt-1 w-56 rounded-md border border-danger/30 bg-surface p-2 text-body-sm text-danger shadow-md ${align === "end" ? "right-0" : "left-0"}`}>
